@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+
+# Secrets and local environment — prompted, never committed
+.env
+.env.*
+!.env.example
+
+# Local-only provisioning material (docs/implementation-plan.md, honesty policy)
+infra/seed/
+infra/logs/
+
+# Private career material stays outside the public repository
+private/
+docs/portfolio.md
+
+# Power BI: .pbip is committed; compiled .pbix ships only as a Release artifact (ADR 0004)
+*.pbix
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# OS noise
+.DS_Store
+Thumbs.db

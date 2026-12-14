@@ -1,0 +1,33 @@
+# Requirements
+
+Each requirement is tagged to the stage that delivers it and the test or artifact that will verify it. Status is honest: a requirement is Pending until its verifying evidence is committed, then the row links the ledger entry.
+
+## Functional
+
+| ID | Requirement | Stage | Verification | Status |
+| --- | --- | --- | --- | --- |
+| FR-01 | Synthetic generator covering at least three sites, seeded and deterministic, with an expected-defects manifest | 5 | Determinism hash test; committed manifest | Pending |
+| FR-02 | Medallion landing raw → staging → core with idempotency at every write boundary | 6 | Double-run zero-delta transcript | Pending |
+| FR-03 | DQA rules tagged to DAMA dimensions with severities; quarantine-not-drop | 7 | Quarantine counts reconcile to the manifest | Pending |
+| FR-04 | Turnaround facts: receipt-to-result, receipt-to-authorise, result-to-report; exception fact | 8 | Known-truth assertions; SQL percentile artifacts | Pending |
+| FR-05 | Power BI suite: Overview, Site Comparison, Specimen/Panel drillthrough, DQA Exceptions | 9 | Measure-contract comparison; screenshots | Pending |
+| FR-06 | Downloadable compiled .pbix on GitHub Releases | 10, 16 | Release download verified; SHA256 in ledger | Pending |
+| FR-07 | Backup/restore drill with reconciliation | 11 | Drill transcript | Pending |
+| FR-08 | One shared bootstrap delivered by Hyper-V scripts and a Terraform module | 1 | Bring-up transcript; validate + plan | Pending |
+
+## Non-functional
+
+| ID | Requirement | Stage | Verification | Status |
+| --- | --- | --- | --- | --- |
+| NFR-01 | TDS loopback-only; remote reach solely via SSH forward over the mesh | 2 | Compose bind; forward-proof transcript | Pending |
+| NFR-02 | Secrets and machine-specific values prompted, never committed; CI SA password runtime-generated and masked | 1, 2 | Scripts; CI log | Pending |
+| NFR-03 | VM specification validated at provision time, fail-fast; Hyper-V defaults to Recommended (D8) | 1 | Validation transcript | Pending |
+| NFR-04 | Monitoring always-on with explicit memory limits and bounded retention | 12 | Compose limits; targets-up transcript | Pending |
+| NFR-05 | CI green on every pushed commit; run numbers observed | all | Evidence ledger | In progress |
+| NFR-06 | Wheel-contents check as a unit test so a missing asset cannot ship | 13 | Unit test | Pending |
+| NFR-07 | Audit rows for security-relevant actions: account, action, client address, detail, UTC timestamp; client address bound per run (D9) | 3, 6 | Schema; attribution test incl. null-for-non-run | Pending |
+| NFR-08 | Repository hygiene: locked dependencies, pre-commit suite, conventional commits | 0 | Pre-commit transcript; CI run | Pending stage-0 close |
+
+## User stories (GUI-first)
+
+As a reviewer, I open the Overview page and see median and 90th-percentile turnaround by site for the selected period, so I can compare service performance at a glance (FR-05). As a reviewer, I drill through from a site's exception rate to the underlying quarantined records and the rules they failed, so I can judge the DQA policy in action (FR-03, FR-05). As an operator, I follow the runbook to restore last night's backup into a scratch database and reconcile row counts, so recovery is proven rather than assumed (FR-07).

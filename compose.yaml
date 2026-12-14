@@ -1,0 +1,19 @@
+# Skeleton delivered at stage 0; first brought up at stage 2 (docs/implementation-plan.md).
+# Starting this container constitutes the one-time ACCEPT_EULA legal acknowledgment.
+# The image defaults to Developer edition unless MSSQL_PID is set; Express is explicit
+# here because Express is the free, production-permitted edition (ADR 0001).
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?prompted at stage 2; never committed}"
+    ports:
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    # Express caps the buffer pool at 1410 MB; 2 GB leaves process overhead. Finalised at stage 2.
+    mem_limit: 2g
+volumes:
+  mssql-data:

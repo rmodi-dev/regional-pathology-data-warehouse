@@ -1,0 +1,55 @@
+# Implementation Plan
+
+This plan governs delivery: one concern per commit, small coupled commits with explicit gates, and no stage opening while CI is red. A stage closes only when every predicted gate has been met with observed output and any bring-up, drill, deployment or demo transcript is committed to `docs/evidence/`. Evidence-recording commits follow the behaviour commit within the same stage; the initial scaffold is a single commit.
+
+## Stage table
+
+| Stage | Scope | Gate highlights |
+| --- | --- | --- |
+| 0 | Repo scaffold and hygiene: gitignore, pyproject + uv.lock, Makefile, Compose skeleton, README, plan, ADRs 0001–0006, requirements/architecture/test-strategy skeletons, infra README, pre-commit, dormant CI | Pre-commit green; CI run number observed; uv.lock committed; clean git status. VM gate N/A (no VM yet) |
+| 1 | VM provisioning: shared cloud-init bootstrap; Hyper-V build-seed and provision scripts (defaulting to Recommended specs, D8); Terraform Azure-primary/AWS-secondary feeding the same user-data | Bring-up transcript; fail-fast validation demonstrated; terraform validate + plan transcripts (apply is demo-only, D6) |
+| 2 | SQL Server Express container and connection: explicit Express PID, prompted SA password, loopback bind, verified healthcheck; CI ephemeral SQL Server as a step with runtime-generated masked password; integration job activated | @@VERSION and edition transcript; pyodbc smoke; SSH-forward proof from Windows; CI green with integration live |
+| 3 | Alembic baseline: schemas raw/staging/core/audit plus landing and audit tables (DDL boundary per D7) | upgrade → downgrade → upgrade round-trip on real SQL Server; head derived via ScriptDirectory |
+| 4 | Star-schema models and dbt project: grain, SCD2 on site and test-panel dimensions, panel-membership bridge, region as the single geographic dimension | dbt parse/compile/build green; dbt unit tests with inline fixtures; schema tests declared |
+| 5 | Synthetic generator: at least three sites, seeded determinism, injected defect classes with a committed expected-defects manifest | Same-seed byte-identical hash test; manifest committed; volume within the 10 GB cap |
+| 6 | ETL landing raw → staging → core: batch manifest, idempotent MERGE on natural keys, dbt incrementals | Double-run zero-delta transcript (counts and checksums); deltas predicted then reconciled |
+| 7 | DQA rules and quarantine: GX suites, DAMA-tagged rules with severities, quarantine-not-drop routing, reprocess path | Quarantine counts equal the generator manifest; clean-path counts reconcile; re-run idempotent |
+| 8 | Turnaround and exception facts: three interval measures, negatives routed to DQA never clamped, fact_dqa_exception, SQL percentile evidence | Known-truth assertions from the seed; SQL median/p90 artifacts committed as the DAX contract baseline |
+| 9 | Power BI .pbip: Import-mode semantic model, DAX measure contracts, Overview / Site Comparison / Specimen-Panel drillthrough / DQA Exceptions pages, accessibility policy | Manual Windows gate over the forward; DAX matched against stage-8 SQL evidence; screenshots |
+| 10 | .pbix release artifact and screenshots: Desktop Save-As compile, SHA256 recorded, pre-release attachment (D4) | Release download verified; hash match; screenshots committed |
+| 11 | Backup/restore drill: uncompressed BACKUP WITH CHECKSUM (Express has no backup compression), RESTORE VERIFYONLY, restore-to-scratch WITH MOVE, reconciliation | Drill transcript committed; restored counts and checksums match |
+| 12 | Monitoring profile: always-on Prometheus + node-exporter + cAdvisor + SQL Server size gauge against the 10 GB cap; loopback binds, explicit memory limits, 7-day retention | Targets-up transcript; limits and retention visible in Compose |
+| 13 | Packaging verification: wheel build, wheel-contents unit test, production-import smoke (D3), CI wheel job | Wheel test green; --no-dev --frozen smoke green |
+| 14 | Evidence ledger: every artifact indexed by stage, commit SHA, observed CI run number, hash, gate outcome | Link lint green; every README claim maps to a ledger row |
+| 15 | Documentation review: reviewer tone, resolving cross-references, no hard-wrapped prose, artifact-backed claims, private notes out | Doc lints green; review checklist committed |
+| 16 | Release tag v1.0.0 on the reviewed tree; final .pbix attached; release notes link the ledger | Tag CI green; artifact hash verified; no force-push in history |
+
+## Definition of done (every stage)
+
+Tests counted and predicted before delivery as deltas against the last observed counts; observed counts recorded. Windows: ruff format/check, pyright, pytest green. VM: full suite green against real SQL Server, runtime gates exercised where applicable, container rebuilt whenever `src/` changed. CI green on the pushed commit with the run number observed, never predicted. Documentation and evidence updated in the same commit as the behaviour they describe (evidence-recording commits follow within the stage). If a gate cannot run — no VM yet, no sandbox available — that is stated explicitly, never implied.
+
+## Interface policy
+
+Power BI is the only GUI. Everything else is CLI and reviewer-facing documentation. Web-shaped norms from the engagement template are carried as conditional standards (D3): they activate only if a web surface enters scope. The audit context-binding norm applies ETL-shaped per D9.
+
+## Honesty policy
+
+All data is synthetic; every data-facing surface declares it. No benchmark, throughput, uptime or performance claim without a captured artifact. Known defects are documented with cause and fix status. No invented metrics, CI run numbers or test counts; unknown counts are stated as unknown.
+
+## Deferred additions
+
+Grafana (Power BI is the dashboard surface; a second one duplicates it), DirectQuery and scheduled cloud refresh (Import mode fits the synthetic volume and avoids a gateway), an on-premises data gateway, GCP and Oracle (ADR 0006), ARM, additional geographic labels beyond the single `region` dimension.
+
+## Amendments log
+
+| ID | Date | Decision | Status |
+| --- | --- | --- | --- |
+| D1 | 2026-12-14 | Image lives on MCR, not Docker Hub; MSSQL_PID=Express is explicit because the image otherwise defaults to Developer (non-production licence) | Accepted |
+| D2 | 2026-12-14 | DQA framework is Great Expectations; Soda rejected: v4 is Elastic License 2.0 and its failed-row persistence is Enterprise-gated (ADR 0003) | Accepted |
+| D3 | 2026-12-14 | Production-import smoke imports the ETL package; async-route and overflow-wrapper norms are conditional on a web surface entering scope | Accepted |
+| D4 | 2026-12-14 | .pbix attaches to a pre-release at stage 10 and is refreshed on the final v1.0.0 release | Accepted |
+| D5 | 2026-12-14 | Express has no SQL Server Agent; a host systemd timer drives scheduled ETL | Accepted |
+| D6 | 2026-12-14 | terraform validate + plan are mandatory gates; apply transcripts exist only when free credits are exercised | Accepted |
+| D7 | 2026-12-14 | Alembic owns schemas plus raw/audit/quarantine tables; dbt owns staging/core relations; no object has two owners | Accepted |
+| D8 | 2026-12-14 | Hyper-V provisioning defaults to Recommended specs (4 vCPU, 8 GB RAM, 64 GB disk, 4 GB encrypted swap); Minimum remains the fail-fast floor | Accepted |
+| D9 | 2026-12-14 | Audit client address binds per ETL run via a run-scoped context variable read by the audit writer; null-for-non-run pinned as its own test | Proposed — awaiting confirmation |
