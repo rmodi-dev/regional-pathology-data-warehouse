@@ -89,6 +89,16 @@ write_files:
           f.write(rec)
       PY
       echo "rpdw-signal: rpdw_bootstrap=$1"
+  - path: /etc/netplan/60-rpdw-all-ethernets.yaml
+    permissions: "0600"
+    content: |
+      network:
+        version: 2
+        ethernets:
+          rpdw-all:
+            match:
+              name: "eth*"
+            dhcp4: true
 runcmd:
   - /usr/local/sbin/rpdw-spec-check.sh
   - /usr/local/sbin/rpdw-install-docker.sh
@@ -98,4 +108,5 @@ runcmd:
   - "curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin INSTALLER_NO_MODIFY_PATH=1 sh"
   - systemctl daemon-reload
   - systemctl enable --now rpdw-encrypted-swap.service
+  - netplan apply
   - if /usr/local/sbin/rpdw-spec-check.sh; then /usr/local/sbin/rpdw-signal.sh ok; else /usr/local/sbin/rpdw-signal.sh failed; fi
