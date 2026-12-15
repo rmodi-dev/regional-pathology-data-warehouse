@@ -1,0 +1,101 @@
+#cloud-config
+# Single bootstrap source of truth (stage 1). Rendered by build-seed.ps1 (Hyper-V) and
+# Terraform templatefile (cloud). Exactly eight lowercase ${...} placeholders form the
+# renderer contract (D12); shell variables use bare $name so renderers substitute only
+# the contract set. All data synthetic; no secrets are stored in this template.
+timezone: "${timezone}"
+ssh_pwauth: false
+package_update: true
+package_upgrade: false
+packages:
+  - ca-certificates
+  - curl
+  - lsb-release
+  - python3.12
+  - python3.12-venv
+  - cryptsetup
+  - linux-cloud-tools-virtual
+users:
+  - name: ${operator_username}
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys: ${ssh_authorized_keys_json}
+write_files:
+  - path: /usr/local/sbin/rpdw-spec-check.sh
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      set -eu
+      fail=0
+      if [ "$(nproc)" -lt ${min_vcpu} ]; then echo "FAIL vcpu $(nproc) < ${min_vcpu}"; fail=1; fi
+      mem_kb=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
+      need_kb=$(( ${min_ram_gb} * 1048576 - 262144 ))
+      if [ "$mem_kb" -lt "$need_kb" ]; then echo "FAIL mem $mem_kb kB < $need_kb kB"; fail=1; fi
+      disk_gb=$(df -BG --output=size / | tail -n 1 | tr -dc '0-9')
+      if [ "$disk_gb" -lt ${min_disk_gb} ]; then echo "FAIL disk $disk_gb GB < ${min_disk_gb} GB"; fail=1; fi
+      if [ "$(uname -m)" != "x86_64" ]; then echo "FAIL arch $(uname -m)"; fail=1; fi
+      if [ "$fail" -eq 0 ]; then echo "spec-check: OK"; fi
+      exit "$fail"
+  - path: /usr/local/sbin/rpdw-install-docker.sh
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      set -eu
+      install -m 0755 -d /etc/apt/keyrings
+      curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+      chmod a+r /etc/apt/keyrings/docker.asc
+      printf 'Types: deb\nURIs: https://download.docker.com/linux/ubuntu\nSuites: %s\nComponents: stable\nArchitectures: %s\nSigned-By: /etc/apt/keyrings/docker.asc\n' "$(lsb_release -cs)" "$(dpkg --print-architecture)" > /etc/apt/sources.list.d/docker.sources
+      apt-get update
+      apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+      systemctl enable --now docker
+  - path: /usr/local/sbin/rpdw-setup-swap.sh
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      set -eu
+      if swapon --show=NAME --noheadings | grep -q '^/dev/mapper/rpdw-swap$'; then exit 0; fi
+      if [ ! -f /swapfile ]; then fallocate -l ${swap_size_gb}G /swapfile; chmod 600 /swapfile; fi
+      loop=$(losetup --find --show /swapfile)
+      cryptsetup open --type plain --cipher aes-xts-plain64 --key-size 512 --key-file /dev/urandom "$loop" rpdw-swap
+      mkswap /dev/mapper/rpdw-swap
+      swapon /dev/mapper/rpdw-swap
+  - path: /etc/systemd/system/rpdw-encrypted-swap.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=RPDW encrypted swap (ephemeral dm-crypt key, re-keyed each boot)
+      After=local-fs.target
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/local/sbin/rpdw-setup-swap.sh
+      [Install]
+      WantedBy=multi-user.target
+  - path: /usr/local/sbin/rpdw-signal.sh
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      set -eu
+      pool=/var/lib/hyperv/.kvp_pool_1
+      if [ ! -e "$pool" ]; then echo "rpdw-signal: no Hyper-V KVP pool; status=$1"; exit 0; fi
+      python3 - "$1" <<'PY'
+      import sys
+      key = b"rpdw_bootstrap"
+      val = sys.argv[1].encode()
+      rec = key.ljust(512, b"\x00") + val.ljust(2048, b"\x00")
+      with open("/var/lib/hyperv/.kvp_pool_1", "ab") as f:
+          f.write(rec)
+      PY
+      echo "rpdw-signal: rpdw_bootstrap=$1"
+runcmd:
+  - /usr/local/sbin/rpdw-spec-check.sh
+  - /usr/local/sbin/rpdw-install-docker.sh
+  - usermod -aG docker ${operator_username}
+  - "curl -fsSL https://tailscale.com/install.sh | sh"
+  - tailscale up --auth-key=${tailscale_auth_key}
+  - "curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin INSTALLER_NO_MODIFY_PATH=1 sh"
+  - systemctl daemon-reload
+  - systemctl enable --now rpdw-encrypted-swap.service
+  - if /usr/local/sbin/rpdw-spec-check.sh; then /usr/local/sbin/rpdw-signal.sh ok; else /usr/local/sbin/rpdw-signal.sh failed; fi
