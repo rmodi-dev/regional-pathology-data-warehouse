@@ -1,5 +1,9 @@
 # Regional Pathology Data Warehouse and Power BI Suite
 
+[![ci-cd](https://github.com/rmodi-dev/regional-pathology-data-warehouse/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/rmodi-dev/regional-pathology-data-warehouse/actions/workflows/ci-cd.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
+
 A star-schema data warehouse on SQL Server 2022 Express, loaded by a Python + dbt-sqlserver ETL from synthetic multi-site pathology data, with a Power BI suite tracking turnaround times (receipt-to-result, receipt-to-authorise, result-to-report) and data-quality exceptions across sites, specimen types and test panels.
 
 **All data in this repository is synthetic.** There is no real patient data and no PHI anywhere. Every data-facing surface repeats this declaration. No performance or throughput figure appears without a captured artifact in [docs/evidence/](docs/evidence/README.md).
@@ -21,6 +25,7 @@ A Linux VM hosts the SQL Server Express container, the ETL, dbt and the DQA laye
 | `infra/` | VM specification, provisioning (Hyper-V and Terraform), shared cloud-init |
 | `src/rpdw/` | The ETL and DQA package |
 | `compose.yaml` | The warehouse stack; loopback-only published ports |
+| `SECURITY.md` | Vulnerability reporting policy |
 
 ## Status
 
@@ -29,3 +34,11 @@ The project is delivered in gated stages; the stage table and current position a
 ## Development
 
 Python 3.12 with [uv](https://docs.astral.sh/uv/); `uv.lock` is the dependency source of truth. Gates: `uv sync`, then `make gate` (or the individual `uv run` commands in the Makefile). Commits are conventional and pass the full pre-commit suite.
+
+## Security
+
+Vulnerability reporting is private; see [SECURITY.md](SECURITY.md). The runtime posture — loopback-only TDS, SSH-forward access over a private mesh — is documented in [docs/architecture.md](docs/architecture.md) and [infra/README.md](infra/README.md).
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).
