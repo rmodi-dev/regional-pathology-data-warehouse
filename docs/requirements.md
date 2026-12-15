@@ -26,7 +26,7 @@ Each requirement is tagged to the stage that delivers it and the test or artifac
 | NFR-05 | CI green on every pushed commit; run numbers observed | all | Evidence ledger | In progress |
 | NFR-06 | Wheel-contents check as a unit test so a missing asset cannot ship | 13 | Unit test | Pending |
 | NFR-07 | Audit rows for security-relevant actions: account, action, client address, detail, UTC timestamp; client address bound per run (D9) | 3, 6 | Schema; attribution test incl. null-for-non-run | Pending |
-| NFR-08 | Repository hygiene: locked dependencies, pre-commit suite, conventional commits | 0 | Pre-commit transcript; CI run | Pending stage-0 close |
+| NFR-08 | Repository hygiene: locked dependencies, pre-commit suite, conventional commits | 0 | Pre-commit transcript; CI run | Met — evidence ledger, stage 0 |
 
 ## User stories (GUI-first)
 

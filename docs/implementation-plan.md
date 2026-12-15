@@ -52,4 +52,6 @@ Grafana (Power BI is the dashboard surface; a second one duplicates it), DirectQ
 | D6 | 2026-12-14 | terraform validate + plan are mandatory gates; apply transcripts exist only when free credits are exercised | Accepted |
 | D7 | 2026-12-14 | Alembic owns schemas plus raw/audit/quarantine tables; dbt owns staging/core relations; no object has two owners | Accepted |
 | D8 | 2026-12-14 | Hyper-V provisioning defaults to Recommended specs (4 vCPU, 8 GB RAM, 64 GB disk, 4 GB encrypted swap); Minimum remains the fail-fast floor | Accepted |
-| D9 | 2026-12-14 | Audit client address binds per ETL run via a run-scoped context variable read by the audit writer; null-for-non-run pinned as its own test | Proposed — awaiting confirmation |
+| D9 | 2026-12-14 | Audit client address binds per ETL run via a run-scoped context variable read by the audit writer; null-for-non-run pinned as its own test | Accepted |
+| D10 | 2026-12-15 | Licence: MIT. LICENSE committed at 81287d3; holder Robert Mödi confirmed. SPDX licence metadata in pyproject deferred to stage 13 packaging verification | Accepted |
+| D11 | 2026-12-15 | Repository hygiene: CI/licence/Python badges; SECURITY.md with GitHub private vulnerability reporting; About description and topics; Dependabot weekly for github-actions and uv. Branch protection deliberately not enabled — it would block the agreed direct-push-to-main delivery flow | Accepted |
