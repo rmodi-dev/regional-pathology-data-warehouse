@@ -93,10 +93,25 @@ check-run annotations: []  (Node 20 deprecation warning cleared)
 
 ruff format: predicted 3 files, observed 16. Tracked Python files = 3 (commit manifest). Reconciliation probe `uv run ruff check . --show-files` is included in the hygiene-commit gate; its output will be appended here. Not a gate failure — all checks passed on the discovered set.
 
-## Verification note (read fidelity)
+## Count reconciliation
 
-A drift finding — "flattened cross-reference links" in README.md and docs/architecture.md — was a false positive. The web extractor used for HEAD reads rendered Markdown and stripped link syntax, and that rendered output was mistaken for file bytes. Byte-level verification via the GitHub contents API (base64 decoded in the sandbox; decoded sizes 2593 and 2023 match the API size fields) confirms all links were intact at HEAD, so no link-restoration edit was required and docs/architecture.md is unchanged. HEAD reads that inform edits are now verified at byte level before an edit is sanctioned.
+ruff format: predicted 3 files, observed 16 (scaffold gate) and 18 (hygiene gate). The check-set probe `uv run ruff check . --show-files` lists exactly four files — pyproject.toml and the three project Python files — so nothing stray is linted:
 
-## Pending at authoring
+```text
+C:\Fieldr\Projects\Portifolio\regional-pathology-data-warehouse\pyproject.toml
+C:\Fieldr\Projects\Portifolio\regional-pathology-data-warehouse\scripts\tidy.py
+C:\Fieldr\Projects\Portifolio\regional-pathology-data-warehouse\src\rpdw\__init__.py
+C:\Fieldr\Projects\Portifolio\regional-pathology-data-warehouse\tests\unit\test_version.py
+```
 
-Hygiene and evidence commit CI runs (observed at closure); About/topics/private-vulnerability-reporting application confirmation.
+The format summary counter exceeds the discovered check-set and grew when non-Python files were added; its cause is unverified and it is recorded as a cosmetic reporting observation, not a gate failure — all checks passed, and CI's `ruff format --check` passes on the same tree.
+
+## Closure
+
+Runs #3 (884cdaf, hygiene) and #4 (792e0cac, evidence) observed success via the GitHub API; main HEAD is 792e0cac. About description, topics and private vulnerability reporting confirmed applied by the operator. Stage 0 behaviour gates (Windows suite + CI #1–#4) are met.
+
+Dependabot verified: runs 49492494611 (github_actions) and 49492495266 (uv) are Dependabot's own update-job runs (event dynamic, workflow "Dependabot Updates"), both success; the open-pull-request list is empty, so both ecosystems were already current and no update PRs were raised.
+
+Known cosmetic item: commit 884cdaf's message retains "restored links" from a pre-correction draft; no links were restored (see the verification note). Not rewritten — public history is public.
+
+The closure commit's own CI run is observed after push and reported before stage 1 opens.
