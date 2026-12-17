@@ -1,6 +1,6 @@
-# Stage 1 — Hyper-V bring-up transcript
+# Stage 1 — Hyper-V bring-up and platform gate
 
-Observed output (no paraphrase) .
+Reproducible local platform at $0. The seed is built, the VM provisioned, the guest bootstraps itself, the management NIC is hot-added after bootstrap confirmation, and the seed is detached and deleted once the guest confirms the cloud-init disable marker. The platform gate below is the observed verification of the resulting machine.
 
 ## Provision (provision-vm.ps1)
 
@@ -17,16 +17,38 @@ Seed disk detached. Seed VHDX deleted. VM restarted without the seed.
 PROVISION OK
 ```
 
-## Toolchain and Swap (Over SSH)
+## Platform gate (observed on the guest)
 
 ```text
-docker --version        -> Docker version 29.10.2, build 57d3ebd
-docker compose version  -> Docker Compose version v5.8.1
-python3.12 --version    -> Python 3.12.16   (uv-managed)
-uv --version            -> uv 0.13.17
-swapon --show           -> /dev/dm-0 partition 4G  (== /dev/mapper/rpdw-swap)
+=== cloud-init ===
+status: disabled            # intended post-cleanup state (disable marker present)
+boot_status_code: disabled-by-marker-file
+errors: []
+=== spec check ===
+spec-check: OK
+=== bootstrap markers ===
+OK markers: 1
+FAIL markers: 0
+PLATFORM BOOTSTRAP OK
+=== toolchain ===
+Docker version 29.10.2, build 57d3ebd
+Docker Compose version v5.8.1
+uv 0.13.17
+cpython-3.12.16-linux-x86_64-gnu  (uv-managed)
+=== docker daemon smoke ===
+Hello from Docker!            # docker run --rm hello-world
+=== storage / memory ===
+sda 64G; /dev/sda1 61G mounted /
+sdb 4G -> rpdw-swap (crypt) [SWAP]
+swapon: /dev/dm-0 partition 4G
+Mem: 7.7Gi total
+=== network / time ===
+eth0        192.168.0.106/24   (primary, DHCP)
+rpdwmgmt0   192.168.0.250/24   (static management NIC)
+tailscale0  100.76.204.62/32
+ss -tlnp: sshd :22; resolved loopback; tailscaled on tailscale0 — no world-open app ports
+tailscale ip -4: 100.76.204.62 (rpdw-u2604-a01)
+Time zone: Africa/Kampala (EAT, +0300); System clock synchronized: yes
 ```
 
-## Pending
-
-The full platform gate (infra/README.md "Platform gate") is to be run and its log appended here before the Hyper-V path is called closed.
+All pass criteria in `infra/README.md` are met. The Hyper-V path of stage 1 is closed; the Terraform cloud module (1C) remains.

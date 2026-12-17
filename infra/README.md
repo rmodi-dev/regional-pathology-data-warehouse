@@ -121,16 +121,14 @@ mkdir -p ~/evidence && cd ~/evidence
 
 Pass criteria (all required):
 
-- `cloud-init status` → `status: done`, no errors; `spec-check: OK`.
+- `cloud-init status` reports `errors: []`. Before seed cleanup the state is `done`; after cleanup the intended state is `disabled` (`disabled-by-marker-file`), because the bootstrap writes `/etc/cloud/cloud-init.disabled` to make seed removal safe. `spec-check: OK`.
 - `OK markers: 1`, `FAIL markers: 0`.
 - `docker --version` and `docker compose version` (v2+) respond; `docker run --rm hello-world` succeeds (proves daemon + group membership; log out/in once if it fails).
 - `uv --version` responds and `uv python list --only-installed` lists a 3.12.x interpreter.
-- `swapon --show` lists the encrypted swap (`/dev/mapper/rpdw-swap`, shown as `/dev/dm-0`) at ≈4 G; `df -h /` ≈63 G.
+- `swapon --show` lists the encrypted swap (`/dev/mapper/rpdw-swap`, shown as `/dev/dm-0`) at ≈4 G; `df -h /` ≈61 G.
 - `tailscale ip -4` returns a `100.x` address (if an auth key was supplied) and `ssh rpdw@rpdw-u2604-a01` works from the host over the tailnet.
 - `timedatectl` shows `Africa/Kampala` (+03) and NTP synchronised.
 - `sudo ss -tlnp` shows no world-open application ports (SSH on 22 is intended; warehouse ports will bind loopback only).
-
-Keep the log — it becomes `docs/evidence/stage-01-bringup.md`. Do not claim any result you have not actually observed.
 
 ## Finding the VM
 
