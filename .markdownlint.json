@@ -1,7 +1,7 @@
 {
   "MD013": false,
   "MD060": false,
-  "MD050": false,
+  "MD050": true,
   "MD055": { "style": "consistent" },
   "MD056": true,
   "MD058": true
