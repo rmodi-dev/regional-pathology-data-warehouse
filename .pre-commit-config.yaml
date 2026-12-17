@@ -26,3 +26,9 @@ repos:
         language: system
         pass_filenames: false
         files: ^(src/|tests/|scripts/|pyproject\.toml)
+      - id: markdownlint
+        name: markdownlint
+        entry: markdownlint-cli2
+        language: node
+        additional_dependencies: ["markdownlint-cli2"]
+        types: [markdown]
