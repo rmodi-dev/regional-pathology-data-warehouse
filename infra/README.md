@@ -160,6 +160,19 @@ SSH is key-only; the console break-glass password is a recovery path, not networ
 
 The reproducible path is local Hyper-V at $0. Azure's 12-month free VM sizes are 1 GiB RAM (below the floor), so a cloud demo runs a 2 vCPU/4 GiB size inside the $200/30-day credit; AWS's post-2025-07-15 free plan is $100–$200 credits over ≤6 months. Both are demonstrations with expiry, never the reproducible path. GCP is out of scope (always-free e2-micro is 1 GiB, RAM-starved); Oracle is out of scope (generous Always Free tier is ARM, and SQL Server on Linux has no ARM build).
 
+## Terraform cloud module (demonstration path)
+
+`infra/cloud/` feeds the same `infra/cloud-init/user-data.yml` via literal token replacement. Select the platform with `-var platform=azure|aws`; supply `ssh_public_key`, `admin_cidr`, and (optionally) `tailscale_auth_key` / `console_password_hash` via a gitignored `terraform.tfvars` or environment — never committed. Sizes are validated against the 2 vCPU / 4 GB floor at plan time.
+
+```text
+cd infra/cloud
+terraform init -backend=false
+terraform validate
+terraform plan -var platform=azure -var ssh_public_key="$(cat ~/.ssh/id_ed25519.pub)" -var admin_cidr=<your-cidr>/32
+```
+
+`terraform validate` is credential-free and is the mandatory gate; `plan`/`apply` require provider credentials and are exercised only when free credits are used. No TDS port is opened inbound on either cloud; management is over the tailnet.
+
 ## Appendix — console break-glass password
 
 Generate the hash once in Git Bash: `openssl passwd -6` (prompts twice; prints `$6$<salt>$<86 chars>`). Supply it at the hidden prompt when building the seed. Use a long passphrase and store it in a password manager. The hash lives on the seed VHDX and in the guest's `/etc/shadow`; a SHA-512 crypt hash is offline-crackable if leaked, so treat the seed as sensitive. To disable later: set `lock_passwd: true`, remove the hash, rebuild the seed, and provision a new VM name.
