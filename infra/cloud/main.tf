@@ -37,9 +37,10 @@ locals {
     Standard_B2s      = { vcpu = 2, ram = 4 }
     Standard_D2as_v5  = { vcpu = 2, ram = 8 }
   }
+
   aws_sizes = {
-    t3.medium = { vcpu = 2, ram = 4 }
-    t3.large  = { vcpu = 2, ram = 8 }
+    "t3.medium" = { vcpu = 2, ram = 4 }
+    "t3.large"  = { vcpu = 2, ram = 8 }
   }
 }
 

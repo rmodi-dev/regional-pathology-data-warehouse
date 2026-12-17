@@ -14,8 +14,8 @@ terraform {
 
 provider "azurerm" {
   features {}
-  subscription_id            = var.azure_subscription_id
-  skip_provider_registration = true
+  subscription_id                 = var.azure_subscription_id
+  resource_provider_registrations = "none"
 }
 
 provider "aws" {
