@@ -15,9 +15,14 @@ dist/
 .env.*
 !.env.example
 
-# Local-only provisioning material (docs/implementation-plan.md, honesty policy)
-infra/seed/
-infra/logs/
+# Local-only provisioning material (docs/implementation-plan.md, honesty policy).
+# Logs and seed material are ignored wherever a provisioning script writes them
+# (infra/logs, infra/hyperv/logs, ...); VHDX is ignored defensively in case -VhdDir
+# ever points inside the repo. The default disk path is the Hyper-V host folder,
+# outside the repository.
+infra/**/logs/
+infra/**/seed/
+infra/**/*.vhdx
 
 # Private career material stays outside the public repository
 private/

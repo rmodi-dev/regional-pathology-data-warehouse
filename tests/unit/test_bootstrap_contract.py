@@ -1,7 +1,8 @@
-"""Contract tests for the shared cloud-init bootstrap template.
+"""Contract tests for the shared cloud-init bootstrap template (adopted automation).
 
-Assertions target the template's structure and controls — the renderer placeholder
-contract, the fail-fast spec gate, and the absence of literal secrets — never prose.
+Assertions target the template's structure and controls — the renderer token contract,
+the spec-gated bootstrap marker, the static management netplan, and the absence of
+literal secrets — never prose.
 """
 
 from __future__ import annotations
@@ -13,15 +14,19 @@ from typing import cast
 import yaml
 
 TEMPLATE = Path(__file__).resolve().parents[2] / "infra" / "cloud-init" / "user-data.yml"
-PLACEHOLDERS = {
-    "timezone",
-    "operator_username",
-    "ssh_authorized_keys_json",
-    "tailscale_auth_key",
-    "swap_size_gb",
-    "min_vcpu",
-    "min_ram_gb",
-    "min_disk_gb",
+TOKENS = {
+    "__TIMEZONE__",
+    "__OPERATOR_USERNAME__",
+    "__SSH_PUBLIC_KEY__",
+    "__TS_AUTHKEY__",
+    "__CONSOLE_PASSWORD_HASH__",
+    "__MGMT_MAC__",
+    "__MGMT_IP__",
+    "__MGMT_PREFIX__",
+    "__SWAP_BYTES__",
+    "__MIN_VCPU__",
+    "__MIN_RAM_GB__",
+    "__MIN_DISK_GB__",
 }
 
 
@@ -59,53 +64,52 @@ def test_parses_to_mapping() -> None:
     assert isinstance(_data(), dict)
 
 
-def test_placeholder_contract_is_exact() -> None:
-    assert set(re.findall(r"\$\{([a-z_]+)\}", _raw())) == PLACEHOLDERS
+def test_token_contract_is_exact() -> None:
+    assert set(re.findall(r"__[A-Z0-9_]+__", _raw())) == TOKENS
 
 
 def test_no_literal_secrets() -> None:
     raw = _raw()
     assert "tskey-auth-" not in raw
     assert "ssh-ed25519 AAAA" not in raw
+    assert "$6$" not in raw
 
 
 def test_operator_user_contract() -> None:
     users = _data()["users"]
     assert isinstance(users, list)
     user = cast(dict[str, object], cast(list[object], users)[0])
-    assert user["name"] == "${operator_username}"
-    assert user["lock_passwd"] is True
-    assert user["ssh_authorized_keys"] == "${ssh_authorized_keys_json}"
-    assert user["sudo"] == "ALL=(ALL) NOPASSWD:ALL"
+    assert user["name"] == "__OPERATOR_USERNAME__"
+    assert user["lock_passwd"] is False
+    assert user["passwd"] == "__CONSOLE_PASSWORD_HASH__"
+    assert user["ssh_authorized_keys"] == ["__SSH_PUBLIC_KEY__"]
 
 
 def test_toolchain_declared() -> None:
     packages = cast(list[object], _data()["packages"])
-    for pkg in ("cryptsetup", "linux-cloud-tools-virtual", "python3.12", "lsb-release"):
+    for pkg in ("cryptsetup", "linux-cloud-tools-virtual", "lsb-release"):
         assert pkg in packages
     joined = "\n".join(_runcmd()) + "\n".join(_scripts().values())
     assert "docker-ce" in joined
     assert "docker-compose-plugin" in joined
     assert "tailscale.com/install.sh" in joined
     assert "astral.sh/uv/install.sh" in joined
+    assert "uv python install 3.12" in joined
 
 
-def test_success_signal_gated_on_spec_check() -> None:
-    last = _runcmd()[-1]
-    assert "rpdw-spec-check.sh" in last
-    assert "rpdw-signal.sh ok" in last
-    assert "rpdw-signal.sh failed" in last
+def test_bootstrap_marker_gated_on_spec_check() -> None:
     scripts = _scripts()
-    assert "/usr/local/sbin/rpdw-spec-check.sh" in scripts
-    assert "/usr/local/sbin/rpdw-signal.sh" in scripts
-    assert "/usr/local/sbin/rpdw-setup-swap.sh" in scripts
+    fin = scripts["/usr/local/sbin/rpdw-finalize.sh"]
+    assert "rpdw-spec-check.sh" in fin
+    assert "PLATFORM BOOTSTRAP OK" in fin
+    assert "cloud-init.disabled" in fin
+    assert _runcmd()[-1] == "/usr/local/sbin/rpdw-finalize.sh"
 
 
-def test_machine_values_parameterised() -> None:
-    assert _data()["timezone"] == "${timezone}"
+def test_mgmt_netplan_and_swap_parameterised() -> None:
     scripts = _scripts()
-    assert "${swap_size_gb}" in scripts["/usr/local/sbin/rpdw-setup-swap.sh"]
-    spec = scripts["/usr/local/sbin/rpdw-spec-check.sh"]
-    assert "${min_vcpu}" in spec
-    assert "${min_ram_gb}" in spec
-    assert "${min_disk_gb}" in spec
+    netplan = scripts["/etc/netplan/60-rpdw-mgmt.yaml"]
+    assert "__MGMT_MAC__" in netplan
+    assert "__MGMT_IP__/__MGMT_PREFIX__" in netplan
+    assert "__SWAP_BYTES__" in scripts["/usr/local/sbin/rpdw-setup-swap.sh"]
+    assert _data()["timezone"] == "__TIMEZONE__"
