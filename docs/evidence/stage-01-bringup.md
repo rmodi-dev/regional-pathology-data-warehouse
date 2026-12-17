@@ -52,3 +52,12 @@ Time zone: Africa/Kampala (EAT, +0300); System clock synchronized: yes
 ```
 
 All pass criteria in `infra/README.md` are met. The Hyper-V path of stage 1 is closed; the Terraform cloud module (1C) remains.
+
+## Terraform cloud module (1C)
+
+```text
+terraform validate
+Success! The configuration is valid.
+```
+
+`terraform validate` is the credential-free gate and passed. `plan`/`apply` require provider authentication and available credits; with none available they are deferred (D28), keeping the $0 constraint. The cloud module stands as validated infrastructure-as-code; the reproducible path remains Hyper-V.
