@@ -24,6 +24,22 @@ infra/**/logs/
 infra/**/seed/
 infra/**/*.vhdx
 
+# Terraform: the provider cache and any state/vars are local-only; the dependency
+# lock file (.terraform.lock.hcl) IS committed as the provider source of truth.
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
 # Private career material stays outside the public repository
 private/
 docs/portfolio.md
