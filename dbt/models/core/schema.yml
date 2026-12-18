@@ -1,0 +1,308 @@
+version: 2
+
+models:
+  - name: dim_region
+    description: Single geographic label; SCD1 corrections overwrite. All data is synthetic.
+    columns:
+      - name: region_sk
+        description: SHA-256 of region_code.
+        data_tests: [unique, not_null]
+      - name: region_code
+        data_tests: [unique, not_null]
+      - name: region_name
+        data_tests: [not_null]
+
+  - name: dim_site
+    description: SCD2 site versions; facts join the version true at receipt.
+    columns:
+      - name: site_sk
+        description: SHA-256 of site_code | ISO valid_from.
+        data_tests: [unique, not_null]
+      - name: site_code
+        data_tests: [not_null]
+      - name: site_name
+        data_tests: [not_null]
+      - name: region_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_sk
+      - name: valid_from
+        data_tests: [not_null]
+      - name: is_current
+        data_tests: [not_null]
+
+  - name: dim_specimen_type
+    description: Controlled specimen vocabulary; SCD1.
+    columns:
+      - name: specimen_type_sk
+        data_tests: [unique, not_null]
+      - name: specimen_type_code
+        data_tests: [unique, not_null]
+      - name: specimen_type_name
+        data_tests: [not_null]
+
+  - name: dim_test
+    description: Analyte identity; SCD1.
+    columns:
+      - name: test_sk
+        data_tests: [unique, not_null]
+      - name: test_code
+        data_tests: [unique, not_null]
+      - name: test_name
+        data_tests: [not_null]
+      - name: unit
+        data_tests: [not_null]
+
+  - name: dim_test_panel
+    description: SCD2 panel versions; historical ordering context survives.
+    columns:
+      - name: panel_sk
+        description: SHA-256 of panel_code | ISO valid_from.
+        data_tests: [unique, not_null]
+      - name: panel_code
+        data_tests: [not_null]
+      - name: panel_name
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null]
+      - name: is_current
+        data_tests: [not_null]
+
+  - name: bridge_panel_test
+    description: Panel membership per panel version; never joined into the fact path.
+    columns:
+      - name: panel_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_test_panel')
+                field: panel_sk
+      - name: test_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_test')
+                field: test_sk
+
+  - name: dim_date
+    description: Contiguous calendar spine; integer yyyymmdd key.
+    columns:
+      - name: date_sk
+        data_tests: [unique, not_null]
+      - name: calendar_date
+        data_tests: [unique, not_null]
+      - name: calendar_year
+        data_tests: [not_null]
+      - name: calendar_month
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      - name: calendar_day
+        data_tests: [not_null]
+      - name: iso_weekday
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
+      - name: month_name
+        data_tests: [not_null]
+
+  - name: fact_result
+    description: One row per specimen-test result line; UTC timestamps, durations derived in stage 8.
+    columns:
+      - name: result_sk
+        description: SHA-256 of specimen_id | test_code.
+        data_tests: [unique, not_null]
+      - name: specimen_id
+        data_tests: [not_null]
+      - name: test_code
+        data_tests: [not_null]
+      - name: site_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_site')
+                field: site_sk
+      - name: panel_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_test_panel')
+                field: panel_sk
+      - name: test_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_test')
+                field: test_sk
+      - name: specimen_type_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_specimen_type')
+                field: specimen_type_sk
+      - name: received_date_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_sk
+      - name: batch_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: source('raw', 'landing_batch')
+                field: batch_id
+      - name: received_at_utc
+        data_tests: [not_null]
+
+unit_tests:
+  - name: dim_region_scd1_passthrough
+    model: dim_region
+    given:
+      - input: ref('stg_region')
+        rows:
+          - {region_code: REG-1, region_name: Example Region, batch_id: 1}
+    expect:
+      rows:
+        - {region_code: REG-1, region_name: Example Region}
+
+  - name: dim_specimen_type_passthrough
+    model: dim_specimen_type
+    given:
+      - input: ref('stg_specimen_type')
+        rows:
+          - {specimen_type_code: SER, specimen_type_name: Serum, batch_id: 1}
+    expect:
+      rows:
+        - {specimen_type_code: SER, specimen_type_name: Serum}
+
+  - name: dim_test_passthrough
+    model: dim_test
+    given:
+      - input: ref('stg_test')
+        rows:
+          - {test_code: HB, test_name: Haemoglobin, unit: g/L, batch_id: 1}
+    expect:
+      rows:
+        - {test_code: HB, test_name: Haemoglobin, unit: g/L}
+
+  - name: dim_site_scd2_versions_close_contiguously
+    model: dim_site
+    given:
+      - input: ref('stg_site')
+        rows:
+          - {site_code: SITE-A, site_name: Name v1, region_code: REG-1, valid_from_utc: "2026-01-01T00:00:00", batch_id: 1}
+          - {site_code: SITE-A, site_name: Name v2, region_code: REG-1, valid_from_utc: "2026-06-01T00:00:00", batch_id: 2}
+    expect:
+      rows:
+        - {site_code: SITE-A, valid_from: "2026-01-01T00:00:00", valid_to: "2026-06-01T00:00:00", is_current: 0}
+        - {site_code: SITE-A, valid_from: "2026-06-01T00:00:00", valid_to: null, is_current: 1}
+
+  - name: dim_test_panel_scd2_versions_close_contiguously
+    model: dim_test_panel
+    given:
+      - input: ref('stg_test_panel')
+        rows:
+          - {panel_code: PNL-1, panel_name: Panel v1, valid_from_utc: "2026-01-01T00:00:00", batch_id: 1}
+          - {panel_code: PNL-1, panel_name: Panel v2, valid_from_utc: "2026-06-01T00:00:00", batch_id: 2}
+    expect:
+      rows:
+        - {panel_code: PNL-1, valid_from: "2026-01-01T00:00:00", valid_to: "2026-06-01T00:00:00", is_current: 0}
+        - {panel_code: PNL-1, valid_from: "2026-06-01T00:00:00", valid_to: null, is_current: 1}
+
+  - name: bridge_resolves_membership_to_the_panel_version
+    model: bridge_panel_test
+    given:
+      - input: ref('stg_panel_member')
+        rows:
+          - {panel_code: PNL-1, panel_valid_from_utc: "2026-01-01T00:00:00", test_code: HB, batch_id: 1}
+      - input: ref('dim_test_panel')
+        rows:
+          - {panel_sk: panel-v1, panel_code: PNL-1, valid_from: "2026-01-01T00:00:00", valid_to: "2026-06-01T00:00:00"}
+          - {panel_sk: panel-v2, panel_code: PNL-1, valid_from: "2026-06-01T00:00:00", valid_to: null}
+      - input: ref('dim_test')
+        rows:
+          - {test_sk: test-hb, test_code: HB}
+    expect:
+      rows:
+        - {panel_sk: panel-v1, test_sk: test-hb}
+
+  - name: dim_date_spine_small_window
+    model: dim_date
+    overrides:
+      vars:
+        date_spine_start: "2026-01-05"
+        date_spine_end: "2026-01-07"
+    given: []
+    expect:
+      rows:
+        - {date_sk: 20260105, calendar_date: "2026-01-05", calendar_year: 2026, calendar_month: 1, calendar_day: 5, iso_weekday: 1, month_name: January}
+        - {date_sk: 20260106, calendar_date: "2026-01-06", calendar_year: 2026, calendar_month: 1, calendar_day: 6, iso_weekday: 2, month_name: January}
+        - {date_sk: 20260107, calendar_date: "2026-01-07", calendar_year: 2026, calendar_month: 1, calendar_day: 7, iso_weekday: 3, month_name: January}
+
+  - name: fact_joins_the_version_true_at_receipt
+    model: fact_result
+    given:
+      - input: ref('stg_specimen')
+        rows:
+          - {specimen_id: S-001, site_code: SITE-A, panel_code: PNL-1, specimen_type_code: SER, received_at_utc: "2026-02-01T08:00:00", batch_id: 7}
+      - input: ref('stg_result')
+        rows:
+          - {specimen_id: S-001, test_code: HB, resulted_at_utc: "2026-02-01T09:00:00", authorised_at_utc: "2026-02-01T10:00:00", reported_at_utc: "2026-02-01T11:00:00", batch_id: 7}
+      - input: ref('dim_site')
+        rows:
+          - {site_sk: site-v1, site_code: SITE-A, valid_from: "2026-01-01T00:00:00", valid_to: "2026-03-01T00:00:00"}
+          - {site_sk: site-v2, site_code: SITE-A, valid_from: "2026-03-01T00:00:00", valid_to: null}
+      - input: ref('dim_test_panel')
+        rows:
+          - {panel_sk: panel-v1, panel_code: PNL-1, valid_from: "2026-01-01T00:00:00", valid_to: "2026-03-01T00:00:00"}
+          - {panel_sk: panel-v2, panel_code: PNL-1, valid_from: "2026-03-01T00:00:00", valid_to: null}
+      - input: ref('dim_test')
+        rows:
+          - {test_sk: test-hb, test_code: HB}
+      - input: ref('dim_specimen_type')
+        rows:
+          - {specimen_type_sk: spec-ser, specimen_type_code: SER}
+    expect:
+      rows:
+        - {specimen_id: S-001, test_code: HB, site_sk: site-v1, panel_sk: panel-v1, test_sk: test-hb, specimen_type_sk: spec-ser, received_date_sk: 20260201, batch_id: 7, received_at_utc: "2026-02-01T08:00:00"}
+
+  - name: fact_keeps_incomplete_timestamps_null
+    model: fact_result
+    given:
+      - input: ref('stg_specimen')
+        rows:
+          - {specimen_id: S-002, site_code: SITE-A, panel_code: PNL-1, specimen_type_code: SER, received_at_utc: "2026-04-01T08:00:00", batch_id: 8}
+      - input: ref('stg_result')
+        rows:
+          - {specimen_id: S-002, test_code: HB, resulted_at_utc: "2026-04-01T09:00:00", authorised_at_utc: null, reported_at_utc: null, batch_id: 8}
+      - input: ref('dim_site')
+        rows:
+          - {site_sk: site-v2, site_code: SITE-A, valid_from: "2026-03-01T00:00:00", valid_to: null}
+      - input: ref('dim_test_panel')
+        rows:
+          - {panel_sk: panel-v2, panel_code: PNL-1, valid_from: "2026-03-01T00:00:00", valid_to: null}
+      - input: ref('dim_test')
+        rows:
+          - {test_sk: test-hb, test_code: HB}
+      - input: ref('dim_specimen_type')
+        rows:
+          - {specimen_type_sk: spec-ser, specimen_type_code: SER}
+    expect:
+      rows:
+        - {specimen_id: S-002, test_code: HB, site_sk: site-v2, panel_sk: panel-v2, received_date_sk: 20260401, received_at_utc: "2026-04-01T08:00:00", resulted_at_utc: "2026-04-01T09:00:00", authorised_at_utc: null, reported_at_utc: null}

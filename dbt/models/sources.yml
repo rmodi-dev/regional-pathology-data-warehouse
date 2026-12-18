@@ -1,0 +1,32 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: >
+      As-landed synthetic payload plus the batch manifest. Alembic owns these
+      tables (D7); dbt reads them. All data is synthetic; no PHI anywhere.
+    tables:
+      - name: landing_batch
+        description: Batch manifest with content hash; every core row traces back to a batch.
+        columns:
+          - name: batch_id
+            description: Identity assigned at load time.
+          - name: content_sha256
+            description: SHA-256 of the landed payload; unique per batch.
+      - name: region
+        description: Region labels as landed.
+      - name: site
+        description: Site attribute versions as landed; valid_from_utc is an ISO string.
+      - name: specimen_type
+        description: Specimen vocabulary as landed.
+      - name: test
+        description: Analyte definitions as landed.
+      - name: test_panel
+        description: Panel attribute versions as landed.
+      - name: panel_member
+        description: Panel membership per panel version, keyed by panel_code + panel_valid_from_utc.
+      - name: specimen
+        description: Specimen-level receipt events as landed.
+      - name: result
+        description: Result-line completion timestamps as landed; nullable until complete.

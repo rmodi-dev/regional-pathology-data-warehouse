@@ -49,6 +49,13 @@ docs/portfolio.md
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
 
+# dbt: the profile carries the SA password via env_var; local artifacts never ship
+dbt/profiles.yml
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+
 # OS noise
 .DS_Store
 Thumbs.db

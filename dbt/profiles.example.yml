@@ -1,0 +1,24 @@
+# Copy to dbt/profiles.yml (gitignored) or ~/.dbt/profiles.yml. Never commit secrets.
+# The password is read from the environment at runtime; the empty default lets
+# `dbt parse` run without a secret. `dbt debug`/`compile`/`build` need the real
+# MSSQL_SA_PASSWORD (export it, or load .env: `set -a; . ./.env; set +a`).
+# RPDW_DBT_DATABASE defaults to the working warehouse; the integration suite
+# overrides it to a scratch database.
+flags:
+  send_anonymous_usage_stats: false
+
+rpdw:
+  target: dev
+  outputs:
+    dev:
+      type: sqlserver
+      driver: "ODBC Driver 18 for SQL Server"
+      host: "{{ env_var('MSSQL_HOST', '127.0.0.1') }}"
+      port: "{{ env_var('MSSQL_PORT', '1433') | int }}"
+      database: "{{ env_var('RPDW_DBT_DATABASE', 'rpdw') }}"
+      schema: dbo
+      user: sa
+      password: "{{ env_var('MSSQL_SA_PASSWORD', '') }}"
+      encrypt: true
+      trust_cert: true
+      threads: 4

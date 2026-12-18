@@ -1,8 +1,9 @@
 """Alembic environment for the warehouse.
 
 The URL is derived at runtime from rpdw.db so no credential lives in a config file.
-Alembic owns the schemas and the landing/audit tables; dbt owns staging and core
-relations (D7). target_metadata stays None until the ORM models arrive in stage 4.
+Alembic owns the schemas and the raw/audit tables; dbt owns staging and core
+relations (D7). target_metadata stays None permanently: the ORM models are read
+mappings over dbt-owned relations and never emit DDL (D36).
 """
 
 from __future__ import annotations

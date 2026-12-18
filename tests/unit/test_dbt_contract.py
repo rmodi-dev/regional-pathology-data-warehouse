@@ -1,0 +1,188 @@
+"""Contract tests for the dbt project. Assertions target structure, not prose."""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+from pathlib import Path
+from typing import cast
+
+import yaml
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+
+import rpdw.migrations
+from rpdw.models import Base
+
+ROOT = Path(__file__).resolve().parents[2]
+DBT = ROOT / "dbt"
+MIGRATIONS = Path(rpdw.migrations.__file__).resolve().parent
+
+
+def _load(path: Path) -> dict[str, object]:
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert isinstance(loaded, dict)
+    return cast(dict[str, object], loaded)
+
+
+def _raw_tables() -> dict[str, tuple[str, ...]]:
+    cfg = Config()
+    cfg.set_main_option("script_location", str(MIGRATIONS))
+    directory = ScriptDirectory.from_config(cfg)
+    head = directory.get_current_head()
+    assert head is not None
+    script = directory.get_revision(head)
+    spec = importlib.util.spec_from_file_location("rpdw_head_revision", script.path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return cast(dict[str, tuple[str, ...]], getattr(module, "RAW_TABLES"))
+
+
+def _project() -> dict[str, object]:
+    return _load(DBT / "dbt_project.yml")
+
+
+def _core_schema() -> dict[str, object]:
+    return _load(DBT / "models" / "core" / "schema.yml")
+
+
+def _core_models() -> list[dict[str, object]]:
+    models = _core_schema()["models"]
+    assert isinstance(models, list)
+    return [cast(dict[str, object], model) for model in cast(list[object], models)]
+
+
+def test_project_pins_profile_paths_and_dbt_version() -> None:
+    project = _project()
+    assert project["name"] == "rpdw"
+    assert project["profile"] == "rpdw"
+    assert project["model-paths"] == ["models"]
+    assert project["macro-paths"] == ["macros"]
+    assert project["test-paths"] == ["tests"]
+    assert project["require-dbt-version"] == [">=1.12.0", "<1.13.0"]
+
+
+def test_staging_and_core_schema_config_is_exact() -> None:
+    models = _project()["models"]
+    assert isinstance(models, dict)
+    rpdw = cast(dict[str, object], models)["rpdw"]
+    assert isinstance(rpdw, dict)
+    staging = cast(dict[str, object], rpdw)["staging"]
+    core = cast(dict[str, object], rpdw)["core"]
+    assert isinstance(staging, dict) and isinstance(core, dict)
+    assert staging["+schema"] == "staging"
+    assert staging["+materialized"] == "view"
+    assert core["+schema"] == "core"
+    assert core["+materialized"] == "table"
+    assert core["+as_columnstore"] is False
+
+
+def test_core_model_inventory_matches_the_read_mappings() -> None:
+    expected = {table.name for table in Base.metadata.tables.values()}
+    found = {path.stem for path in (DBT / "models" / "core").glob("*.sql")}
+    assert found == expected
+
+
+def test_staging_model_inventory_matches_the_raw_contract() -> None:
+    expected = {f"stg_{table}" for table in _raw_tables()}
+    found = {path.stem for path in (DBT / "models" / "staging").glob("*.sql")}
+    assert found == expected
+
+
+def test_sources_declare_the_raw_contract_plus_landing_batch() -> None:
+    sources = _load(DBT / "models" / "sources.yml")["sources"]
+    assert isinstance(sources, list)
+    raw = cast(dict[str, object], cast(list[object], sources)[0])
+    assert raw["name"] == "raw"
+    assert raw["schema"] == "raw"
+    tables = raw["tables"]
+    assert isinstance(tables, list)
+    names = {cast(dict[str, object], table)["name"] for table in cast(list[object], tables)}
+    assert names == set(_raw_tables()) | {"landing_batch"}
+
+
+def test_scd2_and_fact_models_use_explicit_merge() -> None:
+    for model, key in (
+        ("dim_site", "site_sk"),
+        ("dim_test_panel", "panel_sk"),
+        ("fact_result", "result_sk"),
+    ):
+        sql = (DBT / "models" / "core" / f"{model}.sql").read_text(encoding="utf-8")
+        config = re.search(r"{{\s*config\((.*?)\)\s*}}", sql, re.S)
+        assert config is not None, model
+        block = config.group(1)
+        assert "materialized='incremental'" in block
+        assert "incremental_strategy='merge'" in block
+        assert f"unique_key='{key}'" in block
+        assert "merge_update_columns=" in block
+
+
+def test_schema_name_override_returns_custom_schema_verbatim() -> None:
+    macro = (DBT / "macros" / "generate_schema_name.sql").read_text(encoding="utf-8")
+    assert "macro sqlserver__generate_schema_name(custom_schema_name, node)" in macro
+    assert "custom_schema_name | trim" in macro
+    assert "target.schema" in macro
+
+
+def test_profiles_example_is_env_driven_and_secret_free() -> None:
+    text = (DBT / "profiles.example.yml").read_text(encoding="utf-8")
+    profile = _load(DBT / "profiles.example.yml")
+    rpdw = profile["rpdw"]
+    assert isinstance(rpdw, dict)
+    outputs = cast(dict[str, object], rpdw)["outputs"]
+    assert isinstance(outputs, dict)
+    dev = cast(dict[str, object], outputs)["dev"]
+    assert isinstance(dev, dict)
+    target = cast(dict[str, object], dev)
+    assert target["type"] == "sqlserver"
+    assert target["schema"] == "dbo"
+    assert "env_var('MSSQL_SA_PASSWORD'" in str(target["password"])
+    assert "env_var('RPDW_DBT_DATABASE'" in str(target["database"])
+    assert "password: sa" not in text
+
+
+def test_gitignore_covers_dbt_local_artifacts() -> None:
+    ignored = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    for entry in (
+        "dbt/profiles.yml",
+        "dbt/target/",
+        "dbt/logs/",
+        "dbt/dbt_packages/",
+        "dbt/.user.yml",
+    ):
+        assert entry in ignored
+
+
+def test_every_core_model_has_an_inline_unit_test() -> None:
+    unit_tests = _core_schema()["unit_tests"]
+    assert isinstance(unit_tests, list)
+    covered = {cast(dict[str, object], test)["model"] for test in cast(list[object], unit_tests)}
+    expected = {table.name for table in Base.metadata.tables.values()}
+    assert covered == expected
+    for test in cast(list[object], unit_tests):
+        entry = cast(dict[str, object], test)
+        expect = cast(dict[str, object], entry["expect"])
+        assert expect["rows"], entry["name"]
+
+
+def test_fact_declares_relationships_and_the_grain_singular_test_exists() -> None:
+    fact = next(model for model in _core_models() if model["name"] == "fact_result")
+    columns = fact["columns"]
+    assert isinstance(columns, list)
+    related: set[str] = set()
+    for column in cast(list[object], columns):
+        entry = cast(dict[str, object], column)
+        for test in cast(list[object], entry.get("data_tests", [])):
+            if isinstance(test, dict) and "relationships" in cast(dict[str, object], test):
+                related.add(str(entry["name"]))
+    assert related == {
+        "site_sk",
+        "panel_sk",
+        "test_sk",
+        "specimen_type_sk",
+        "received_date_sk",
+        "batch_id",
+    }
+    assert (DBT / "tests" / "fact_result_grain_unique.sql").is_file()
+    assert (DBT / "tests" / "bridge_panel_test_grain_unique.sql").is_file()

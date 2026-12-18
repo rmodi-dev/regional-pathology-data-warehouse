@@ -1,0 +1,30 @@
+name: rpdw
+version: "1.0.0"
+config-version: 2
+
+profile: rpdw
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: ["target", "dbt_packages"]
+
+require-dbt-version: [">=1.12.0", "<1.13.0"]
+
+vars:
+  # The calendar spine is independent of fact coverage by design; the generator
+  # (stage 5) aligns its date window to these bounds.
+  date_spine_start: "2024-01-01"
+  date_spine_end: "2030-12-31"
+
+models:
+  rpdw:
+    staging:
+      +schema: staging
+      +materialized: view
+    core:
+      +schema: core
+      +materialized: table
+      # Small synthetic volumes: rowstore keeps the star legible (D43).
+      +as_columnstore: false

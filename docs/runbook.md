@@ -36,6 +36,7 @@ uv run pytest tests/integration -m integration
 | Login failed for user 'sa' | `.env` password differs from the one the container was first started with. The SA password is fixed at first start; align `.env` or recreate the volume. |
 | CI integration skipped | Set repo variable `SQL_INTEGRATION_ENABLED=true` to activate the integration job. |
 | `HYT00 Login timeout expired` while the container is healthy | ODBC Driver 18 stalls on the hostname `localhost`. Use the explicit IPv4 loopback `127.0.0.1,1433` (the default in `db.py`); the compose port binds IPv4 only. |
+| dbt writes `dbo_staging` instead of `staging` | The exact-schema macro override is missing or shadowed. `dbt/macros/generate_schema_name.sql` must define `sqlserver__generate_schema_name`; the integration suite asserts the exact schemas. |
 
 ## Remote access (Power BI)
 
@@ -50,8 +51,30 @@ cd ~/regional-pathology-data-warehouse
 uv sync
 uv run python scripts/ensure_database.py    # prints "database exists" or "database created"
 uv run alembic upgrade head
-uv run alembic current                      # expect the baseline revision
+uv run alembic current                      # expect the head revision
 uv run pytest tests/integration -m integration
 ```
 
-Alembic owns the `raw`/`staging`/`core`/`audit` schemas and the landing/audit tables; dbt owns the staging and core relations. The integration round-trip runs on a scratch database it creates and drops, so it never touches the working warehouse.
+Alembic owns the `raw`/`staging`/`core`/`audit` schemas, the raw payload tables and the landing/audit tables; dbt owns the staging and core relations. The integration round-trip runs on a scratch database it creates and drops, so it never touches the working warehouse.
+
+## Stage 4 — dbt transformation layer
+
+The dbt project lives in `dbt/` and reads the raw payload tables created by revision `0002_raw_payload`. With the container healthy and migrations at head:
+
+```bash
+cd ~/regional-pathology-data-warehouse
+uv sync
+uv run python scripts/ensure_database.py
+uv run alembic upgrade head
+cp -n dbt/profiles.example.yml dbt/profiles.yml
+set -a; . ./.env; set +a                    # dbt reads the password from the environment
+uv run dbt debug   --project-dir dbt --profiles-dir dbt
+uv run dbt parse   --project-dir dbt --profiles-dir dbt
+uv run dbt compile --project-dir dbt --profiles-dir dbt
+uv run dbt build   --project-dir dbt --profiles-dir dbt
+uv run pytest tests/integration -m integration
+```
+
+`dbt build` runs the unit tests first, then builds the staging views and core tables, then the schema and singular tests. On the empty raw layer the star builds empty and every test passes vacuously; the inline unit fixtures prove the transformation logic until the generator lands in stage 5. The integration suite additionally runs the build twice on a scratch database and reconciles counts and checksums to zero delta.
+
+On the Windows host, `dbt parse` runs without a connection (copy the example profile first); `compile` and `build` can run against the SSH forward with ODBC Driver 18 installed, or on the VM as above.

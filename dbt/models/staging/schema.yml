@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: stg_region
+    description: Typed, deduplicated region labels; latest batch wins, raw_row_id breaks ties.
+  - name: stg_site
+    description: Typed site versions deduplicated on (site_code, valid_from_utc).
+  - name: stg_specimen_type
+    description: Typed specimen vocabulary deduplicated on specimen_type_code.
+  - name: stg_test
+    description: Typed analyte definitions deduplicated on test_code.
+  - name: stg_test_panel
+    description: Typed panel versions deduplicated on (panel_code, valid_from_utc).
+  - name: stg_panel_member
+    description: Membership deduplicated on (panel_code, panel_valid_from_utc, test_code).
+  - name: stg_specimen
+    description: Specimen receipts deduplicated on specimen_id; received_at_utc is UTC.
+  - name: stg_result
+    description: Result lines deduplicated on (specimen_id, test_code); completion timestamps nullable.
