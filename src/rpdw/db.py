@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Generator
 from contextlib import contextmanager
+from pathlib import Path
 
 import pyodbc
 
@@ -12,6 +13,26 @@ DEFAULT_DRIVER = "{ODBC Driver 18 for SQL Server}"
 DEFAULT_HOST = "localhost"
 DEFAULT_PORT = "1433"
 DEFAULT_DATABASE = "master"
+
+
+def _load_dotenv() -> None:
+    # Compose reads .env for the container; the Python process must see the same
+    # secret. Load repo-root .env into the environment only for keys not already
+    # set, so an explicit export always wins. Never required in CI (env is set there).
+    if os.environ.get("MSSQL_SA_PASSWORD"):
+        return
+    env = Path(__file__).resolve().parents[2] / ".env"
+    if not env.is_file():
+        return
+    for line in env.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
 
 
 def _require_password() -> str:
@@ -35,6 +56,7 @@ def connect(*, database: str = DEFAULT_DATABASE, autocommit: bool = True) -> pyo
     (ADR 0005); it is not a production pattern. The password is passed as a
     keyword rather than embedded in a connection string that could be logged.
     """
+    _load_dotenv()
     return pyodbc.connect(
         driver=DEFAULT_DRIVER,
         server=_server(),
