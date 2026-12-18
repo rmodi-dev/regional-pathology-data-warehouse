@@ -65,11 +65,13 @@ def profiles_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def _run_dbt(args: list[str], database: str, profiles: Path) -> subprocess.CompletedProcess[str]:
     env = dict(os.environ)
     env["RPDW_DBT_DATABASE"] = database
+    # dbt-core 1.12 ships no dbt.__main__; call the console entry point directly,
+    # exactly as the installed `dbt` script does, without relying on PATH.
     return subprocess.run(
         [
             sys.executable,
-            "-m",
-            "dbt",
+            "-c",
+            "from dbt.cli.main import cli; cli()",
             *args,
             "--project-dir",
             str(DBT),
