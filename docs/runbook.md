@@ -35,7 +35,8 @@ uv run pytest tests/integration -m integration
 | Connection refused / timeout | Container not up or not healthy. `docker compose up -d`, then `docker compose ps`. |
 | Login failed for user 'sa' | `.env` password differs from the one the container was first started with. The SA password is fixed at first start; align `.env` or recreate the volume. |
 | CI integration skipped | Set repo variable `SQL_INTEGRATION_ENABLED=true` to activate the integration job. |
+| `HYT00 Login timeout expired` while the container is healthy | ODBC Driver 18 stalls on the hostname `localhost`. Use the explicit IPv4 loopback `127.0.0.1,1433` (the default in `db.py`); the compose port binds IPv4 only. |
 
 ## Remote access (Power BI)
 
-From the Windows host: `ssh -N -L 1433:127.0.0.1:1433 <vm>` over the tailnet, then point Power BI at `localhost,1433`. No TDS port is exposed publicly (ADR 0005).
+From the Windows host: `ssh -N -L 1433:127.0.0.1:1433 <vm>` over the tailnet, then point Power BI at `127.0.0.1,1433`. Prefer the explicit IPv4 literal over `localhost`: Driver 18 was observed to stall on the hostname while the IPv4 address connected immediately. No TDS port is exposed publicly (ADR 0005).

@@ -10,7 +10,10 @@ from pathlib import Path
 import pyodbc
 
 DEFAULT_DRIVER = "{ODBC Driver 18 for SQL Server}"
-DEFAULT_HOST = "localhost"
+# ODBC Driver 18 stalls on the hostname "localhost" (HYT00 login timeout) even when the
+# OS resolves it to IPv4 and a raw TCP connect succeeds. The explicit IPv4 loopback
+# matches the compose bind, which publishes 127.0.0.1 only.
+DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = "1433"
 DEFAULT_DATABASE = "master"
 
