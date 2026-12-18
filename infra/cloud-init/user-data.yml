@@ -1,20 +1,24 @@
 #cloud-config
-# Single bootstrap source of truth (stage 1). Rendered by build-seed.ps1 (Hyper-V) and by
+# Single bootstrap source of truth. Rendered by build-seed.ps1 (Hyper-V) and by
 # the Terraform module (cloud) via literal token replacement. The renderer contract is the
 # exact token set pinned by tests/unit/test_bootstrap_contract.py; shell variables use bare
 # $name so renderers substitute only the contract tokens. All data synthetic; no secrets are
 # stored in this template - they are substituted into the local-only seed.
 # Target OS: Ubuntu 26.04 LTS (Resolute). Python 3.12 is uv-managed (26.04 ships 3.14).
+
 timezone: "__TIMEZONE__"
 ssh_pwauth: false
 package_update: true
 package_upgrade: false
+
 packages:
   - ca-certificates
   - curl
+  - gnupg
   - lsb-release
   - cryptsetup
   - linux-cloud-tools-virtual
+
 users:
   - name: __OPERATOR_USERNAME__
     groups: [sudo]
@@ -24,22 +28,39 @@ users:
     passwd: "__CONSOLE_PASSWORD_HASH__"
     ssh_authorized_keys:
       - "__SSH_PUBLIC_KEY__"
+
 write_files:
+
   - path: /usr/local/sbin/rpdw-spec-check.sh
     permissions: "0755"
     content: |
       #!/bin/sh
       set -eu
       fail=0
-      if [ "$(nproc)" -lt __MIN_VCPU__ ]; then echo "FAIL vcpu $(nproc) < __MIN_VCPU__"; fail=1; fi
+      if [ "$(nproc)" -lt __MIN_VCPU__ ]; then
+        echo "FAIL vcpu $(nproc) < __MIN_VCPU__"
+        fail=1
+      fi
       mem_kb=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
       need_kb=$(( __MIN_RAM_GB__ * 1048576 - 262144 ))
-      if [ "$mem_kb" -lt "$need_kb" ]; then echo "FAIL mem $mem_kb kB < $need_kb kB"; fail=1; fi
+      if [ "$mem_kb" -lt "$need_kb" ]; then
+        echo "FAIL mem $mem_kb kB < $need_kb kB"
+        fail=1
+      fi
       disk_gb=$(df -BG --output=size / | tail -n 1 | tr -dc '0-9')
-      if [ "$disk_gb" -lt __MIN_DISK_GB__ ]; then echo "FAIL disk $disk_gb GB < __MIN_DISK_GB__ GB"; fail=1; fi
-      if [ "$(uname -m)" != "x86_64" ]; then echo "FAIL arch $(uname -m)"; fail=1; fi
-      if [ "$fail" -eq 0 ]; then echo "spec-check: OK"; fi
+      if [ "$disk_gb" -lt __MIN_DISK_GB__ ]; then
+        echo "FAIL disk $disk_gb GB < __MIN_DISK_GB__ GB"
+        fail=1
+      fi
+      if [ "$(uname -m)" != "x86_64" ]; then
+        echo "FAIL arch $(uname -m)"
+        fail=1
+      fi
+      if [ "$fail" -eq 0 ]; then
+        echo "spec-check: OK"
+      fi
       exit "$fail"
+
   - path: /usr/local/sbin/rpdw-install-docker.sh
     permissions: "0755"
     content: |
@@ -52,29 +73,60 @@ write_files:
       apt-get update
       apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
       systemctl enable --now docker
+
+  - path: /usr/local/sbin/rpdw-install-mssql-tools.sh
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      set -eu
+      if dpkg -s msodbcsql18 >/dev/null 2>&1; then
+        exit 0
+      fi
+      . /etc/os-release
+      if dpkg --compare-versions "$VERSION_ID" ge "25.10"; then
+        key_url="https://packages.microsoft.com/keys/microsoft-2025.asc"
+      else
+        key_url="https://packages.microsoft.com/keys/microsoft.asc"
+      fi
+      install -m 0755 -d /etc/apt/keyrings
+      curl -fsSL "$key_url" | gpg --dearmor --yes -o /etc/apt/keyrings/microsoft-prod.gpg
+      chmod a+r /etc/apt/keyrings/microsoft-prod.gpg
+      echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/ubuntu/${VERSION_ID}/prod ${VERSION_CODENAME} main" > /etc/apt/sources.list.d/mssql-release.list
+      apt-get update
+      ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
+
   - path: /usr/local/sbin/rpdw-setup-swap.sh
     permissions: "0755"
     content: |
       #!/bin/sh
       set -eu
-      if swapon --show=NAME --noheadings | grep -q '^/dev/mapper/rpdw-swap$'; then exit 0; fi
+      if swapon --show=NAME --noheadings | grep -q '^/dev/mapper/rpdw-swap$'; then
+        exit 0
+      fi
       dev=$(lsblk -bdn -o NAME,SIZE | awk -v b=__SWAP_BYTES__ '$2==b {print $1; exit}')
-      if [ -z "$dev" ]; then echo "rpdw-swap: no disk of exactly __SWAP_BYTES__ bytes; skipping"; exit 0; fi
+      if [ -z "$dev" ]; then
+        echo "rpdw-swap: no disk of exactly __SWAP_BYTES__ bytes; skipping"
+        exit 0
+      fi
       cryptsetup open --type plain --cipher aes-xts-plain64 --key-size 512 --key-file /dev/urandom "/dev/$dev" rpdw-swap
       mkswap /dev/mapper/rpdw-swap
       swapon /dev/mapper/rpdw-swap
+
   - path: /etc/systemd/system/rpdw-encrypted-swap.service
     permissions: "0644"
     content: |
       [Unit]
       Description=RPDW encrypted swap (ephemeral dm-crypt key, re-keyed each boot, discovered by exact size)
       After=local-fs.target
+
       [Service]
       Type=oneshot
       RemainAfterExit=yes
       ExecStart=/usr/local/sbin/rpdw-setup-swap.sh
+
       [Install]
       WantedBy=multi-user.target
+
   - path: /etc/netplan/60-rpdw-mgmt.yaml
     permissions: "0600"
     content: |
@@ -88,6 +140,7 @@ write_files:
             dhcp4: false
             addresses:
               - __MGMT_IP__/__MGMT_PREFIX__
+
   - path: /usr/local/sbin/rpdw-finalize.sh
     permissions: "0755"
     content: |
@@ -98,9 +151,11 @@ write_files:
       else
         echo "PLATFORM BOOTSTRAP FAILED" >> /var/log/rpdw-bootstrap.log
       fi
+
 runcmd:
   - /usr/local/sbin/rpdw-spec-check.sh
   - /usr/local/sbin/rpdw-install-docker.sh
+  - /usr/local/sbin/rpdw-install-mssql-tools.sh
   - usermod -aG docker __OPERATOR_USERNAME__
   - "curl -fsSL https://tailscale.com/install.sh | sh"
   - if [ -n "__TS_AUTHKEY__" ]; then tailscale up --auth-key=__TS_AUTHKEY__; fi

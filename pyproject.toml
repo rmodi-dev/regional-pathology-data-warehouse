@@ -4,16 +4,16 @@ description = "Regional Pathology Data Warehouse and Power BI suite. All data is
 readme = "README.md"
 requires-python = ">=3.12"
 dynamic = ["version"]
-dependencies = []
+dependencies = ["pyodbc>=5.2"]
 
 [dependency-groups]
 dev = [
-    "ruff>=0.8",
-    "pyright>=1.1.390",
-    "pytest>=8.3",
-    "pre-commit>=4.0",
-    "pyyaml>=6.0",
-    "types-pyyaml>=6.0",
+  "ruff>=0.8",
+  "pyright>=1.1.390",
+  "pytest>=8.3",
+  "pre-commit>=4.0",
+  "pyyaml>=6.0",
+  "types-pyyaml>=6.0",
 ]
 
 [build-system]
@@ -46,5 +46,5 @@ venv = ".venv"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    "integration: requires a real SQL Server; runs on the VM or in CI, never against SQLite",
+  "integration: requires a real SQL Server; runs on the VM or in CI, never against SQLite",
 ]

@@ -38,10 +38,53 @@ jobs:
         run: uv run pre-commit run --all-files --show-diff-on-failure
 
   integration:
-    # Dormant until stage 2: activate by setting repo variable SQL_INTEGRATION_ENABLED=true.
+    # Activate by setting the repository variable SQL_INTEGRATION_ENABLED=true.
     if: ${{ vars.SQL_INTEGRATION_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Placeholder replaced at stage 2
-        run: echo "integration job activated at stage 2"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        run: python -m pip install --upgrade uv
+      - name: Install Microsoft ODBC Driver 18
+        run: |
+          curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor --yes -o /usr/share/keyrings/microsoft-prod.gpg
+          curl -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list >/dev/null
+          sudo apt-get update
+          sudo env ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
+      - name: Sync from the committed lockfile
+        run: uv sync --locked
+      - name: Generate a single-use SA password
+        run: |
+          MSSQL_SA_PASSWORD="$(openssl rand -base64 32)"
+          echo "::add-mask::$MSSQL_SA_PASSWORD"
+          echo "MSSQL_SA_PASSWORD=$MSSQL_SA_PASSWORD" >> "$GITHUB_ENV"
+      - name: Start ephemeral SQL Server
+        run: |
+          docker run --detach --name mssql \
+            --env ACCEPT_EULA=Y \
+            --env MSSQL_PID=Express \
+            --env MSSQL_SA_PASSWORD="$MSSQL_SA_PASSWORD" \
+            --publish 127.0.0.1:1433:1433 \
+            mcr.microsoft.com/mssql/server:2022-latest
+      - name: Wait for SQL Server to accept connections
+        run: |
+          for attempt in $(seq 1 30); do
+            if docker exec mssql /opt/mssql-tools18/bin/sqlcmd \
+              -S localhost -U sa -P "$MSSQL_SA_PASSWORD" \
+              -Q "SELECT 1" -C -N -b -l 5 >/dev/null 2>&1; then
+              echo "SQL Server is accepting connections"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "SQL Server did not become ready" >&2
+          docker logs mssql
+          exit 1
+      - name: Integration suite
+        run: uv run pytest tests/integration -m integration
+      - name: Stop ephemeral SQL Server
+        if: always()
+        run: docker rm --force mssql

@@ -1,19 +1,29 @@
-# Skeleton delivered at stage 0; first brought up at stage 2 (docs/implementation-plan.md).
+# Stage 2: SQL Server Express container with a sqlcmd healthcheck.
 # Starting this container constitutes the one-time ACCEPT_EULA legal acknowledgment.
-# The image defaults to Developer edition unless MSSQL_PID is set; Express is explicit
-# here because Express is the free, production-permitted edition (ADR 0001).
+# The image defaults to Developer edition unless MSSQL_PID is set; Express is
+# explicit here because Express is the free, production-permitted edition (ADR 0001).
 services:
   mssql:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: "Express"
-      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?prompted at stage 2; never committed}"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD in .env; never commit it}"
     ports:
       - "127.0.0.1:1433:1433"
     volumes:
       - mssql-data:/var/opt/mssql
-    # Express caps the buffer pool at 1410 MB; 2 GB leaves process overhead. Finalised at stage 2.
+    # Express caps the buffer pool at 1410 MB; 2 GB leaves process overhead.
     mem_limit: 2g
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -C -N -b -l 5",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
 volumes:
   mssql-data:

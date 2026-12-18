@@ -113,3 +113,12 @@ def test_mgmt_netplan_and_swap_parameterised() -> None:
     assert "__MGMT_IP__/__MGMT_PREFIX__" in netplan
     assert "__SWAP_BYTES__" in scripts["/usr/local/sbin/rpdw-setup-swap.sh"]
     assert _data()["timezone"] == "__TIMEZONE__"
+
+
+def test_odbc_driver_install_is_bootstrapped() -> None:
+    scripts = _scripts()
+    installer = scripts["/usr/local/sbin/rpdw-install-mssql-tools.sh"]
+    assert "msodbcsql18" in installer
+    assert "ACCEPT_EULA=Y" in installer
+    assert "unixodbc-dev" in installer
+    assert "/usr/local/sbin/rpdw-install-mssql-tools.sh" in _runcmd()
