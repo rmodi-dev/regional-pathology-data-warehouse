@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pyodbc
+from sqlalchemy.engine import URL
 
 DEFAULT_DRIVER = "{ODBC Driver 18 for SQL Server}"
 # ODBC Driver 18 stalls on the hostname "localhost" (HYT00 login timeout) even when the
@@ -16,6 +17,7 @@ DEFAULT_DRIVER = "{ODBC Driver 18 for SQL Server}"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = "1433"
 DEFAULT_DATABASE = "master"
+WAREHOUSE_DATABASE = "rpdw"
 
 
 def _load_dotenv() -> None:
@@ -45,10 +47,40 @@ def _require_password() -> str:
     return password
 
 
-def _server() -> str:
+def host_port() -> tuple[str, int]:
+    """Return the endpoint every client in this package targets."""
+    _load_dotenv()
     host = os.environ.get("MSSQL_HOST", DEFAULT_HOST)
-    port = os.environ.get("MSSQL_PORT", DEFAULT_PORT)
+    port = int(os.environ.get("MSSQL_PORT", DEFAULT_PORT))
+    return host, port
+
+
+def _server() -> str:
+    host, port = host_port()
     return f"{host},{port}"
+
+
+def engine_url(database: str = DEFAULT_DATABASE) -> URL:
+    """SQLAlchemy URL for the same endpoint the pyodbc helpers use.
+
+    Built with URL.create so the password is carried as a field rather than
+    interpolated into a string that could be logged. Encryption and the
+    development-only certificate posture match connect() (ADR 0005).
+    """
+    host, port = host_port()
+    return URL.create(
+        "mssql+pyodbc",
+        username="sa",
+        password=_require_password(),
+        host=host,
+        port=port,
+        database=database,
+        query={
+            "driver": "ODBC Driver 18 for SQL Server",
+            "Encrypt": "yes",
+            "TrustServerCertificate": "yes",
+        },
+    )
 
 
 def connect(*, database: str = DEFAULT_DATABASE, autocommit: bool = True) -> pyodbc.Connection:

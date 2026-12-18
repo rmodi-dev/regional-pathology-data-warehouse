@@ -21,7 +21,7 @@ Each requirement is tagged to the stage that delivers it and the test or artifac
 | --- | --- | --- | --- | --- |
 | NFR-01 | TDS loopback-only; remote reach solely via SSH forward over the mesh | 2 | Compose bind; forward-proof transcript | Met — [stage-02-connection.md](evidence/stage-02-connection.md) (VM bind + Windows forward proof) |
 | NFR-02 | Secrets and machine-specific values prompted, never committed; CI SA password runtime-generated and masked | 1, 2 | Scripts; CI log | Met — [stage-02-connection.md](evidence/stage-02-connection.md) (masked per-run CI password; `.env` gitignored) |
-| NFR-03 | VM specification validated at provision time, fail-fast; Hyper-V defaults to Recommended (D8) | 1 | Validation transcript | Pending |
+| NFR-03 | VM specification validated at provision time, fail-fast; Hyper-V defaults to Recommended (D8) | 1 | Validation transcript | Met — [stage-01-bringup.md](evidence/stage-01-bringup.md) (spec-check OK at bring-up) |
 | NFR-04 | Monitoring always-on with explicit memory limits and bounded retention | 12 | Compose limits; targets-up transcript | Pending |
 | NFR-05 | CI green on every pushed commit; run numbers observed | all | Evidence ledger | In progress |
 | NFR-06 | Wheel-contents check as a unit test so a missing asset cannot ship | 13 | Unit test | Pending |

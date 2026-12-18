@@ -40,3 +40,18 @@ uv run pytest tests/integration -m integration
 ## Remote access (Power BI)
 
 From the Windows host: `ssh -N -L 1433:127.0.0.1:1433 <vm>` over the tailnet, then point Power BI at `127.0.0.1,1433`. Prefer the explicit IPv4 literal over `localhost`: Driver 18 was observed to stall on the hostname while the IPv4 address connected immediately. No TDS port is exposed publicly (ADR 0005).
+
+## Stage 3 — warehouse database and migrations
+
+The warehouse lives in its own `rpdw` database. Creating it is a separate idempotent step because `CREATE DATABASE` cannot run inside the transaction Alembic wraps migrations in.
+
+```bash
+cd ~/regional-pathology-data-warehouse
+uv sync
+uv run python scripts/ensure_database.py    # prints "database exists" or "database created"
+uv run alembic upgrade head
+uv run alembic current                      # expect the baseline revision
+uv run pytest tests/integration -m integration
+```
+
+Alembic owns the `raw`/`staging`/`core`/`audit` schemas and the landing/audit tables; dbt owns the staging and core relations. The integration round-trip runs on a scratch database it creates and drops, so it never touches the working warehouse.

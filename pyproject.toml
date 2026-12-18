@@ -4,7 +4,7 @@ description = "Regional Pathology Data Warehouse and Power BI suite. All data is
 readme = "README.md"
 requires-python = ">=3.12"
 dynamic = ["version"]
-dependencies = ["pyodbc>=5.2"]
+dependencies = ["alembic>=1.13", "pyodbc>=5.2", "sqlalchemy>=2.0"]
 
 [dependency-groups]
 dev = [
@@ -40,6 +40,9 @@ known-first-party = ["rpdw"]
 include = ["src", "tests", "scripts"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
+# Alembic ships incomplete inline typing; this is a stub-availability rule, not a
+# correctness rule. Every other strict check remains enabled.
+reportMissingTypeStubs = false
 venvPath = "."
 venv = ".venv"
 
