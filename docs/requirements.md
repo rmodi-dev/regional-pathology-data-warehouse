@@ -13,7 +13,7 @@ Each requirement is tagged to the stage that delivers it and the test or artifac
 | FR-05 | Power BI suite: Overview, Site Comparison, Specimen/Panel drillthrough, DQA Exceptions | 9 | Measure-contract comparison; screenshots | Pending |
 | FR-06 | Downloadable compiled .pbix on GitHub Releases | 10, 16 | Release download verified; SHA256 in ledger | Pending |
 | FR-07 | Backup/restore drill with reconciliation | 11 | Drill transcript | Pending |
-| FR-08 | One shared bootstrap delivered by Hyper-V scripts and a Terraform module | 1 | Bring-up transcript; validate + plan | Pending |
+| FR-08 | One shared bootstrap delivered by Hyper-V scripts and a Terraform module | 1 | Bring-up transcript; validate + plan | Met — [stage-01-bringup.md](evidence/stage-01-bringup.md); plan/apply deferred per D28 |
 
 ## Non-functional
 
@@ -25,7 +25,7 @@ Each requirement is tagged to the stage that delivers it and the test or artifac
 | NFR-04 | Monitoring always-on with explicit memory limits and bounded retention | 12 | Compose limits; targets-up transcript | Pending |
 | NFR-05 | CI green on every pushed commit; run numbers observed | all | Evidence ledger | In progress |
 | NFR-06 | Wheel-contents check as a unit test so a missing asset cannot ship | 13 | Unit test | Pending |
-| NFR-07 | Audit rows for security-relevant actions: account, action, client address, detail, UTC timestamp; client address bound per run (D9) | 3, 6 | Schema; attribution test incl. null-for-non-run | Pending |
+| NFR-07 | Audit rows for security-relevant actions: account, action, client address, detail, UTC timestamp; client address bound per run (D9) | 3, 6 | Schema; attribution test incl. null-for-non-run | Schema delivered — [stage-03-migrations.md](evidence/stage-03-migrations.md); attribution test pending stage 6 |
 | NFR-08 | Repository hygiene: locked dependencies, pre-commit suite, conventional commits | 0 | Pre-commit transcript; CI run | Met — evidence ledger, stage 0 |
 
 ## User stories (GUI-first)
