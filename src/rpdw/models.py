@@ -1,0 +1,141 @@
+"""Read mappings over the dbt-owned core star schema. All data is synthetic.
+
+These classes describe join paths and column types for typed reads. They never
+create or alter anything: dbt owns every relation here (D7, D36), and Alembic's
+target_metadata stays None so autogenerate cannot claim a dbt-owned object.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+import sqlalchemy as sa
+from sqlalchemy.dialects.mssql import DATETIME2
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+CORE_SCHEMA = "core"
+SK = sa.CHAR(64)
+
+
+class Base(DeclarativeBase):
+    """Declarative base for the read mappings; never used to emit DDL."""
+
+
+class DimRegion(Base):
+    """Single geographic label; SCD1 corrections overwrite."""
+
+    __tablename__ = "dim_region"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    region_sk: Mapped[str] = mapped_column(SK, primary_key=True)
+    region_code: Mapped[str] = mapped_column(sa.Unicode(20), unique=True)
+    region_name: Mapped[str] = mapped_column(sa.Unicode(80))
+
+
+class DimSite(Base):
+    """SCD2: historical results keep the site attributes true at receipt."""
+
+    __tablename__ = "dim_site"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    site_sk: Mapped[str] = mapped_column(SK, primary_key=True)
+    site_code: Mapped[str] = mapped_column(sa.Unicode(20))
+    site_name: Mapped[str] = mapped_column(sa.Unicode(120))
+    region_sk: Mapped[str] = mapped_column(SK, sa.ForeignKey("core.dim_region.region_sk"))
+    valid_from: Mapped[datetime] = mapped_column(DATETIME2)
+    valid_to: Mapped[datetime | None] = mapped_column(DATETIME2)
+    is_current: Mapped[bool] = mapped_column(sa.Boolean)
+
+
+class DimSpecimenType(Base):
+    """Controlled vocabulary; SCD1."""
+
+    __tablename__ = "dim_specimen_type"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    specimen_type_sk: Mapped[str] = mapped_column(SK, primary_key=True)
+    specimen_type_code: Mapped[str] = mapped_column(sa.Unicode(20), unique=True)
+    specimen_type_name: Mapped[str] = mapped_column(sa.Unicode(80))
+
+
+class DimTest(Base):
+    """Analyte identity; SCD1."""
+
+    __tablename__ = "dim_test"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    test_sk: Mapped[str] = mapped_column(SK, primary_key=True)
+    test_code: Mapped[str] = mapped_column(sa.Unicode(20), unique=True)
+    test_name: Mapped[str] = mapped_column(sa.Unicode(120))
+    unit: Mapped[str] = mapped_column(sa.Unicode(20))
+
+
+class DimTestPanel(Base):
+    """SCD2: historical ordering context survives panel changes."""
+
+    __tablename__ = "dim_test_panel"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    panel_sk: Mapped[str] = mapped_column(SK, primary_key=True)
+    panel_code: Mapped[str] = mapped_column(sa.Unicode(20))
+    panel_name: Mapped[str] = mapped_column(sa.Unicode(120))
+    valid_from: Mapped[datetime] = mapped_column(DATETIME2)
+    valid_to: Mapped[datetime | None] = mapped_column(DATETIME2)
+    is_current: Mapped[bool] = mapped_column(sa.Boolean)
+
+
+class BridgePanelTest(Base):
+    """Resolves panel/analyte many-to-many so fact aggregation never fans out."""
+
+    __tablename__ = "bridge_panel_test"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    panel_sk: Mapped[str] = mapped_column(
+        SK, sa.ForeignKey("core.dim_test_panel.panel_sk"), primary_key=True
+    )
+    test_sk: Mapped[str] = mapped_column(
+        SK, sa.ForeignKey("core.dim_test.test_sk"), primary_key=True
+    )
+
+
+class DimDate(Base):
+    """Generated calendar spine; integer yyyymmdd key sorts and reads naturally."""
+
+    __tablename__ = "dim_date"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    date_sk: Mapped[int] = mapped_column(sa.Integer, primary_key=True)
+    calendar_date: Mapped[date] = mapped_column(sa.Date, unique=True)
+    calendar_year: Mapped[int] = mapped_column(sa.SmallInteger)
+    calendar_month: Mapped[int] = mapped_column(sa.SmallInteger)
+    calendar_day: Mapped[int] = mapped_column(sa.SmallInteger)
+    iso_weekday: Mapped[int] = mapped_column(sa.SmallInteger)
+    month_name: Mapped[str] = mapped_column(sa.Unicode(20))
+
+
+class FactResult(Base):
+    """One row per specimen-test result line; timestamps are UTC, durations derived."""
+
+    __tablename__ = "fact_result"
+    __table_args__ = (
+        sa.UniqueConstraint("specimen_id", "test_code", name="uq_fact_result_grain"),
+        {"schema": CORE_SCHEMA},
+    )
+
+    result_sk: Mapped[str] = mapped_column(SK, primary_key=True)
+    specimen_id: Mapped[str] = mapped_column(sa.Unicode(40))
+    test_code: Mapped[str] = mapped_column(sa.Unicode(20))
+    site_sk: Mapped[str] = mapped_column(SK, sa.ForeignKey("core.dim_site.site_sk"))
+    panel_sk: Mapped[str] = mapped_column(SK, sa.ForeignKey("core.dim_test_panel.panel_sk"))
+    test_sk: Mapped[str] = mapped_column(SK, sa.ForeignKey("core.dim_test.test_sk"))
+    specimen_type_sk: Mapped[str] = mapped_column(
+        SK, sa.ForeignKey("core.dim_specimen_type.specimen_type_sk")
+    )
+    received_date_sk: Mapped[int] = mapped_column(
+        sa.Integer, sa.ForeignKey("core.dim_date.date_sk")
+    )
+    batch_id: Mapped[int] = mapped_column(sa.BigInteger)
+    received_at_utc: Mapped[datetime] = mapped_column(DATETIME2)
+    resulted_at_utc: Mapped[datetime | None] = mapped_column(DATETIME2)
+    authorised_at_utc: Mapped[datetime | None] = mapped_column(DATETIME2)
+    reported_at_utc: Mapped[datetime | None] = mapped_column(DATETIME2)

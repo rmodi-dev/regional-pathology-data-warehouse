@@ -1,0 +1,104 @@
+"""Contract checks for the core star schema mappings: inventory, grain, keys, SCD.
+
+SQLAlchemy declares the declarative ``__table__`` attribute as ``FromClause``.
+That single boundary is cast to ``Table`` once; every other collection here is
+already concretely typed, so no further casts are added.
+"""
+
+from __future__ import annotations
+
+from typing import Any, cast
+
+import sqlalchemy as sa
+
+from rpdw.models import (
+    Base,
+    BridgePanelTest,
+    DimDate,
+    DimSite,
+    DimSpecimenType,
+    DimTest,
+    DimTestPanel,
+    FactResult,
+)
+
+EXPECTED_RELATIONS = {
+    "dim_region",
+    "dim_site",
+    "dim_specimen_type",
+    "dim_test",
+    "dim_test_panel",
+    "bridge_panel_test",
+    "dim_date",
+    "fact_result",
+}
+SCD2_COLUMNS = {"valid_from", "valid_to", "is_current"}
+
+
+def _tables() -> list[sa.Table]:
+    return list(Base.metadata.tables.values())
+
+
+def _table(model: type[Base]) -> sa.Table:
+    return cast(sa.Table, model.__table__)
+
+
+def _columns(model: type[Base]) -> set[str]:
+    return {column.name for column in _table(model).columns}
+
+
+def _primary_key(model: type[Base]) -> set[str]:
+    return {column.name for column in _table(model).primary_key}
+
+
+def _unique_grains(model: type[Base]) -> list[set[str]]:
+    grains: list[set[str]] = []
+    for constraint in _table(model).constraints:
+        if isinstance(constraint, sa.UniqueConstraint):
+            grains.append({column.name for column in constraint.columns})
+    return grains
+
+
+def test_relation_inventory_is_exact() -> None:
+    assert {table.name for table in _tables()} == EXPECTED_RELATIONS
+
+
+def test_every_relation_lives_in_the_core_schema() -> None:
+    # dbt owns core; Alembic owns raw/audit. No mapping may claim another schema.
+    assert {table.schema for table in _tables()} == {"core"}
+
+
+def test_scd2_dimensions_carry_validity_columns() -> None:
+    for model in (DimSite, DimTestPanel):
+        assert SCD2_COLUMNS <= _columns(model)
+    for model in (DimSpecimenType, DimTest, DimDate):
+        assert not (SCD2_COLUMNS & _columns(model))
+
+
+def test_fact_grain_is_declared_unique() -> None:
+    assert {"specimen_id", "test_code"} in _unique_grains(FactResult)
+
+
+def test_bridge_has_composite_primary_key() -> None:
+    assert _primary_key(BridgePanelTest) == {"panel_sk", "test_sk"}
+
+
+def _is_date_spine_key(table: sa.Table, column: sa.Column[Any]) -> bool:
+    if table.name == "dim_date" and column.name == "date_sk":
+        return True
+
+    return any(fk.target_fullname == "core.dim_date.date_sk" for fk in column.foreign_keys)
+
+
+def test_surrogate_keys_are_sha256_hex_except_the_date_spine() -> None:
+    for table in _tables():
+        for column in table.columns:
+            if not column.name.endswith("_sk"):
+                continue
+
+            if _is_date_spine_key(table, column):
+                assert isinstance(column.type, sa.Integer)
+                continue
+
+            assert isinstance(column.type, sa.CHAR)
+            assert column.type.length == 64
