@@ -2,7 +2,7 @@
 
 Emits one CSV per raw payload table plus a deterministic batch manifest. The same
 seed reproduces byte-identical files; there is no wall-clock, no global random state
-and no platform-dependent newline. Defect injection is a later, opt-in layer.
+and no platform-dependent newline. Defect injection is opt-in; the default is clean.
 """
 
 from __future__ import annotations
@@ -26,6 +26,31 @@ INCOMPLETE_FRACTION = 0.15
 # Default-scale ceiling that keeps the loaded star far inside the 10 GB Express cap;
 # stage 12 monitors the actual database size against the cap.
 VOLUME_BUDGET_BYTES = 512 * 1024 * 1024
+
+# Opt-in defect injection (5B): fixed counts per class, each targeting a distinct
+# specimen, so the committed expected-defects manifest reconciles exactly. The defect
+# stream is a separate RNG keyed by the seed; the clean path is byte-identical.
+DEFECT_COUNTS: dict[str, int] = {
+    "missing_test_code": 12,
+    "invalid_timestamp": 10,
+    "negative_turnaround": 8,
+    "duplicate_result": 9,
+    "unknown_site": 6,
+    "over_length_code": 5,
+}
+DEFECT_DIMENSIONS: dict[str, str] = {
+    "missing_test_code": "completeness",
+    "invalid_timestamp": "validity",
+    "negative_turnaround": "accuracy",
+    "duplicate_result": "uniqueness",
+    "unknown_site": "consistency",
+    "over_length_code": "validity",
+}
+TOTAL_DEFECTS = sum(DEFECT_COUNTS.values())
+MIN_DEFECT_SPECIMENS = 100
+UNKNOWN_SITE_CODE = "SITE-XX"
+OVER_LENGTH_TYPE_CODE = "SERUM-TYPE-OVER-LENGTH-CODE"
+INVALID_TIMESTAMP = "INVALID"
 
 
 class Region(NamedTuple):
@@ -212,13 +237,86 @@ def _write_csv(path: Path, columns: tuple[str, ...], rows: Sequence[dict[str, st
         writer.writerows(rows)
 
 
-def generate(seed: int, specimens: int, out_dir: Path) -> dict[str, object]:
-    """Write the synthetic CSVs and a deterministic manifest; return the manifest."""
+def _inject_defects(
+    seed: int,
+    specimen_rows: list[dict[str, str | None]],
+    result_rows: list[dict[str, str | None]],
+) -> dict[str, object]:
+    """Mutate rows in place with a deterministic, labelled defect set; return the report."""
+    if len(specimen_rows) < MIN_DEFECT_SPECIMENS:
+        raise ValueError(f"defect injection needs at least {MIN_DEFECT_SPECIMENS} specimens")
+    rng = random.Random(f"defects:{seed}")
+    first_result: dict[str, int] = {}
+    for index, row in enumerate(result_rows):
+        specimen_id = row["specimen_id"]
+        if specimen_id is not None and specimen_id not in first_result:
+            first_result[specimen_id] = index
+    chosen_specimens = rng.sample(range(len(specimen_rows)), TOTAL_DEFECTS)
+    classes: list[dict[str, object]] = []
+    cursor = 0
+    for name, count in DEFECT_COUNTS.items():
+        start = cursor
+        cursor += count
+        targets: list[dict[str, str]] = []
+        for spec_index in chosen_specimens[start:cursor]:
+            specimen = specimen_rows[spec_index]
+            specimen_id = specimen["specimen_id"]
+            assert specimen_id is not None
+            if name == "unknown_site":
+                specimen["site_code"] = UNKNOWN_SITE_CODE
+                targets.append({"specimen_id": specimen_id})
+                continue
+            if name == "over_length_code":
+                specimen["specimen_type_code"] = OVER_LENGTH_TYPE_CODE
+                targets.append({"specimen_id": specimen_id})
+                continue
+            row = result_rows[first_result[specimen_id]]
+            test_code = row["test_code"]
+            assert test_code is not None
+            targets.append({"specimen_id": specimen_id, "test_code": test_code})
+            if name == "missing_test_code":
+                row["test_code"] = ""
+            elif name == "invalid_timestamp":
+                row["resulted_at_utc"] = INVALID_TIMESTAMP
+            elif name == "negative_turnaround":
+                received_raw = specimen["received_at_utc"]
+                assert received_raw is not None
+                received = datetime.strptime(received_raw, "%Y-%m-%dT%H:%M:%S")
+                row["resulted_at_utc"] = _fmt(received - timedelta(minutes=rng.randrange(5, 61)))
+            elif name == "duplicate_result":
+                result_rows.append(dict(row))
+        targets.sort(key=lambda t: (t["specimen_id"], t.get("test_code", "")))
+        classes.append(
+            {
+                "class": name,
+                "dama_dimension": DEFECT_DIMENSIONS[name],
+                "count": count,
+                "targets": targets,
+            }
+        )
+    return {
+        "seed": seed,
+        "specimens": len(specimen_rows),
+        "classes": classes,
+        "total_defects": TOTAL_DEFECTS,
+    }
+
+
+def generate(seed: int, specimens: int, out_dir: Path, defects: bool = False) -> dict[str, object]:
+    """Write the synthetic CSVs and a deterministic manifest; return the manifest.
+
+    With ``defects=True`` a deterministic, labelled defect set is injected and a
+    ``defects.json`` report is written alongside; the clean path is byte-identical to
+    ``defects=False``.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     rows: dict[str, list[dict[str, str | None]]] = dict(_dimension_rows())
     specimen_rows, result_rows = _event_rows(seed, specimens)
     rows["specimen"] = specimen_rows
     rows["result"] = result_rows
+    defect_report: dict[str, object] | None = None
+    if defects:
+        defect_report = _inject_defects(seed, specimen_rows, result_rows)
     files: list[dict[str, object]] = []
     total_rows = 0
     total_bytes = 0
@@ -249,6 +347,10 @@ def generate(seed: int, specimens: int, out_dir: Path) -> dict[str, object]:
         "total_bytes": total_bytes,
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    if defect_report is not None:
+        (out_dir / "defects.json").write_text(
+            json.dumps(defect_report, indent=2) + "\n", encoding="utf-8"
+        )
     return manifest
 
 
@@ -257,11 +359,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--specimens", type=int, default=DEFAULT_SPECIMENS)
     parser.add_argument("--out", type=Path, default=Path("data/synthetic"))
+    parser.add_argument("--defects", action="store_true", help="inject the labelled defect set")
     args = parser.parse_args(argv)
-    manifest = generate(int(args.seed), int(args.specimens), Path(args.out))
+    manifest = generate(
+        int(args.seed), int(args.specimens), Path(args.out), defects=bool(args.defects)
+    )
     print(
         f"seed={manifest['seed']} specimens={manifest['specimens']} "
-        f"rows={manifest['total_row_count']} bytes={manifest['total_bytes']} out={args.out}"
+        f"rows={manifest['total_row_count']} bytes={manifest['total_bytes']} "
+        f"defects={'on' if args.defects else 'off'} out={args.out}"
     )
     return 0
 

@@ -1,0 +1,238 @@
+{
+  "seed": 20261218,
+  "specimens": 2000,
+  "classes": [
+    {
+      "class": "missing_test_code",
+      "dama_dimension": "completeness",
+      "count": 12,
+      "targets": [
+        {
+          "specimen_id": "S0000050",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0000165",
+          "test_code": "HB"
+        },
+        {
+          "specimen_id": "S0000167",
+          "test_code": "HB"
+        },
+        {
+          "specimen_id": "S0000546",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0000623",
+          "test_code": "HB"
+        },
+        {
+          "specimen_id": "S0000823",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0000951",
+          "test_code": "GLU"
+        },
+        {
+          "specimen_id": "S0001023",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0001419",
+          "test_code": "HB"
+        },
+        {
+          "specimen_id": "S0001780",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0001868",
+          "test_code": "HB"
+        },
+        {
+          "specimen_id": "S0001982",
+          "test_code": "CRE"
+        }
+      ]
+    },
+    {
+      "class": "invalid_timestamp",
+      "dama_dimension": "validity",
+      "count": 10,
+      "targets": [
+        {
+          "specimen_id": "S0000011",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0000163",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0000395",
+          "test_code": "GLU"
+        },
+        {
+          "specimen_id": "S0000521",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0000945",
+          "test_code": "HB"
+        },
+        {
+          "specimen_id": "S0001068",
+          "test_code": "GLU"
+        },
+        {
+          "specimen_id": "S0001147",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0001205",
+          "test_code": "HB"
+        },
+        {
+          "specimen_id": "S0001450",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0001652",
+          "test_code": "CRE"
+        }
+      ]
+    },
+    {
+      "class": "negative_turnaround",
+      "dama_dimension": "accuracy",
+      "count": 8,
+      "targets": [
+        {
+          "specimen_id": "S0000507",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0000654",
+          "test_code": "HB"
+        },
+        {
+          "specimen_id": "S0000673",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0001239",
+          "test_code": "GLU"
+        },
+        {
+          "specimen_id": "S0001589",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0001623",
+          "test_code": "GLU"
+        },
+        {
+          "specimen_id": "S0001766",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0001915",
+          "test_code": "CRE"
+        }
+      ]
+    },
+    {
+      "class": "duplicate_result",
+      "dama_dimension": "uniqueness",
+      "count": 9,
+      "targets": [
+        {
+          "specimen_id": "S0000059",
+          "test_code": "GLU"
+        },
+        {
+          "specimen_id": "S0000341",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0000509",
+          "test_code": "HB"
+        },
+        {
+          "specimen_id": "S0000563",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0000763",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0000836",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0001030",
+          "test_code": "GLU"
+        },
+        {
+          "specimen_id": "S0001556",
+          "test_code": "CRE"
+        },
+        {
+          "specimen_id": "S0001997",
+          "test_code": "HB"
+        }
+      ]
+    },
+    {
+      "class": "unknown_site",
+      "dama_dimension": "consistency",
+      "count": 6,
+      "targets": [
+        {
+          "specimen_id": "S0000899"
+        },
+        {
+          "specimen_id": "S0000989"
+        },
+        {
+          "specimen_id": "S0001039"
+        },
+        {
+          "specimen_id": "S0001279"
+        },
+        {
+          "specimen_id": "S0001344"
+        },
+        {
+          "specimen_id": "S0001550"
+        }
+      ]
+    },
+    {
+      "class": "over_length_code",
+      "dama_dimension": "validity",
+      "count": 5,
+      "targets": [
+        {
+          "specimen_id": "S0000056"
+        },
+        {
+          "specimen_id": "S0000326"
+        },
+        {
+          "specimen_id": "S0001337"
+        },
+        {
+          "specimen_id": "S0001609"
+        },
+        {
+          "specimen_id": "S0001916"
+        }
+      ]
+    }
+  ],
+  "total_defects": 50
+}

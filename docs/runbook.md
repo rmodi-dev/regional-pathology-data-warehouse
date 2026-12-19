@@ -89,3 +89,22 @@ uv run python -m rpdw.synth --seed 20261218 --specimens 2000 --out data/syntheti
 ```
 
 The same seed reproduces byte-identical files (the unit suite asserts this). Default scale is ~0.5 MB of CSV, far inside the 10 GB Express cap; `--specimens` scales the volume and stage 12 monitors the loaded database size. Null completion timestamps are empty CSV cells, which the ETL maps to SQL NULL at load (stage 6).
+
+Defect injection is opt-in (`--defects`); the default output is clean, so the stage-6 ETL can gate on clean data before DQA exists in stage 7. With `--defects`, a deterministic, labelled defect set is injected and a `defects.json` report is written alongside the CSVs:
+
+```bash
+uv run python -m rpdw.synth --seed 20261218 --specimens 2000 --out data/synthetic --defects
+```
+
+The committed expected-defects manifest ([stage-05-expected-defects.json](evidence/stage-05-expected-defects.json)) pins the reference configuration (seed 20261218, 2000 specimens); a unit test reconciles the injected defects to it, and stage 7 reconciles quarantine counts to the same manifest. Each defect targets a distinct specimen (50 total); the clean path is byte-identical to the no-defect output.
+
+| Class | DAMA dimension | Count |
+| --- | --- | --- |
+| missing_test_code | completeness | 12 |
+| invalid_timestamp | validity | 10 |
+| negative_turnaround | accuracy | 8 |
+| duplicate_result | uniqueness | 9 |
+| unknown_site | consistency | 6 |
+| over_length_code | validity | 5 |
+
+Negative intervals are routed to DQA in stage 8, never clamped.
