@@ -10,6 +10,10 @@ from rpdw.db import DEFAULT_HOST, connect
 def test_missing_password_is_rejected_before_connecting(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Isolate from any ambient repo-root .env: this contract is the environment-only
+    # fail-fast path. Otherwise _load_dotenv() re-supplies the password from .env on a
+    # provisioned host (the VM) and connect() would reach the driver instead of raising.
+    monkeypatch.setattr("rpdw.db._load_dotenv", lambda: None)
     monkeypatch.delenv("MSSQL_SA_PASSWORD", raising=False)
     with pytest.raises(RuntimeError, match="MSSQL_SA_PASSWORD"):
         connect()
