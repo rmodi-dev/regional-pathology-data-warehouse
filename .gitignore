@@ -59,6 +59,9 @@ dbt/.user.yml
 # Synthetic generator output: bulk CSVs are reproducible from the seed, never committed
 data/
 
+# Editor-local settings: machine-specific, never committed
+.vscode/
+
 # OS noise
 .DS_Store
 Thumbs.db
