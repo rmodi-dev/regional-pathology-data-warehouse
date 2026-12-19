@@ -200,3 +200,38 @@ def test_remediation_returns_rows_to_staging(loaded_warehouse: str, profiles_dir
         _build(loaded_warehouse, profiles_dir)
     finally:
         engine.dispose()
+
+
+@pytest.fixture(scope="module")
+def clean_warehouse(profiles_dir: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
+    # A separate scratch warehouse: the clean path must be proven on clean data,
+    # not inferred from the defect batch's per-class counts.
+    name = f"rpdw_dqaclean_{uuid.uuid4().hex[:8]}"
+    admin = create_engine(engine_url("master"), isolation_level="AUTOCOMMIT")
+    try:
+        with admin.connect() as conn:
+            conn.execute(text(f"CREATE DATABASE [{name}]"))
+        cfg = Config()
+        cfg.set_main_option("script_location", str(MIGRATIONS))
+        cfg.set_main_option("rpdw_database", name)
+        command.upgrade(cfg, "head")
+        batch = tmp_path_factory.mktemp("dqa-clean-batch")
+        synth.generate(synth.DEFAULT_SEED, synth.DEFAULT_SPECIMENS, batch)
+        etl.load(batch, database=name)
+        _build(name, profiles_dir)
+        yield name
+    finally:
+        with admin.connect() as conn:
+            conn.execute(text(f"ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE"))
+            conn.execute(text(f"DROP DATABASE [{name}]"))
+        admin.dispose()
+
+
+def test_clean_path_quarantines_nothing_and_keeps_every_row(clean_warehouse: str) -> None:
+    counts = dqa.run(database=clean_warehouse)
+    assert counts == {rule: 0 for rule in EXPECTED}
+    assert _quarantine_counts(clean_warehouse) == {}
+    for relation, model in (("result", "stg_result"), ("specimen", "stg_specimen")):
+        raw_rows = _scalar(clean_warehouse, f"SELECT COUNT(*) FROM raw.{relation}")
+        staged = _scalar(clean_warehouse, f"SELECT COUNT(*) FROM staging.{model}")
+        assert staged == raw_rows
