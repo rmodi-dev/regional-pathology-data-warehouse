@@ -148,13 +148,17 @@ def test_dbt_build_creates_the_star(scratch_database: str, profiles_dir: Path) -
 
     tables, views = _relations(scratch_database)
     assert tables == CORE_TABLES
-    staging = yaml.safe_load(
-        (DBT / "models" / "staging" / "schema.yml").read_text(encoding="utf-8")
-    )
-    expected_views = {
-        str(cast(dict[str, object], model)["name"])
-        for model in cast(list[object], staging["models"])
-    }
+    # Both model folders materialise into the staging schema (+schema: staging), so
+    # the expected view set is derived from every declaration that targets it.
+    expected_views: set[str] = set()
+    for folder in ("staging", "dqa"):
+        declared = yaml.safe_load(
+            (DBT / "models" / folder / "schema.yml").read_text(encoding="utf-8")
+        )
+        expected_views |= {
+            str(cast(dict[str, object], model)["name"])
+            for model in cast(list[object], declared["models"])
+        }
     assert views == expected_views
 
 
