@@ -12,6 +12,12 @@ clean-targets: ["target", "dbt_packages"]
 
 require-dbt-version: [">=1.12.0", "<1.13.0"]
 
+flags:
+  # Adopt the adapter's widened-type schema expansion deliberately rather than
+  # inheriting it when the flag matures. No model requests on_schema_change today,
+  # so this is a forward-looking choice, not a fix (D65).
+  dbt_sqlserver_enable_safe_type_expansion: true
+
 vars:
   # The calendar spine is independent of fact coverage by design; the generator
   # (stage 5) aligns its date window to these bounds.
