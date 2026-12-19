@@ -2,10 +2,10 @@ version: 2
 
 models:
   - name: dim_region
-    description: Single geographic label; SCD1 corrections overwrite. All data is synthetic.
+    description: "Single geographic label; SCD1 corrections overwrite. All data is synthetic."
     columns:
       - name: region_sk
-        description: SHA-256 of region_code.
+        description: "SHA-256 of region_code."
         data_tests: [unique, not_null]
       - name: region_code
         data_tests: [unique, not_null]
@@ -13,10 +13,10 @@ models:
         data_tests: [not_null]
 
   - name: dim_site
-    description: SCD2 site versions; facts join the version true at receipt.
+    description: "SCD2 site versions; facts join the version true at receipt."
     columns:
       - name: site_sk
-        description: SHA-256 of site_code | ISO valid_from.
+        description: "SHA-256 of site_code | ISO valid_from."
         data_tests: [unique, not_null]
       - name: site_code
         data_tests: [not_null]
@@ -35,7 +35,7 @@ models:
         data_tests: [not_null]
 
   - name: dim_specimen_type
-    description: Controlled specimen vocabulary; SCD1.
+    description: "Controlled specimen vocabulary; SCD1."
     columns:
       - name: specimen_type_sk
         data_tests: [unique, not_null]
@@ -45,7 +45,7 @@ models:
         data_tests: [not_null]
 
   - name: dim_test
-    description: Analyte identity; SCD1.
+    description: "Analyte identity; SCD1."
     columns:
       - name: test_sk
         data_tests: [unique, not_null]
@@ -57,10 +57,10 @@ models:
         data_tests: [not_null]
 
   - name: dim_test_panel
-    description: SCD2 panel versions; historical ordering context survives.
+    description: "SCD2 panel versions; historical ordering context survives."
     columns:
       - name: panel_sk
-        description: SHA-256 of panel_code | ISO valid_from.
+        description: "SHA-256 of panel_code | ISO valid_from."
         data_tests: [unique, not_null]
       - name: panel_code
         data_tests: [not_null]
@@ -72,7 +72,7 @@ models:
         data_tests: [not_null]
 
   - name: bridge_panel_test
-    description: Panel membership per panel version; never joined into the fact path.
+    description: "Panel membership per panel version; never joined into the fact path."
     columns:
       - name: panel_sk
         data_tests:
@@ -90,7 +90,7 @@ models:
                 field: test_sk
 
   - name: dim_date
-    description: Contiguous calendar spine; integer yyyymmdd key.
+    description: "Contiguous calendar spine; integer yyyymmdd key."
     columns:
       - name: date_sk
         data_tests: [unique, not_null]
@@ -116,10 +116,10 @@ models:
         data_tests: [not_null]
 
   - name: fact_result
-    description: One row per specimen-test result line; UTC timestamps, durations derived in stage 8.
+    description: "One row per specimen-test result line; UTC timestamps, durations derived in stage 8."
     columns:
       - name: result_sk
-        description: SHA-256 of specimen_id | test_code.
+        description: "SHA-256 of specimen_id | test_code."
         data_tests: [unique, not_null]
       - name: specimen_id
         data_tests: [not_null]
@@ -196,10 +196,10 @@ unit_tests:
     given:
       - input: ref('stg_test')
         rows:
-          - {test_code: HB, test_name: Haemoglobin, unit: g/L, batch_id: 1}
+          - {test_code: HB, test_name: Haemoglobin, unit: "g/L", batch_id: 1}
     expect:
       rows:
-        - {test_code: HB, test_name: Haemoglobin, unit: g/L}
+        - {test_code: HB, test_name: Haemoglobin, unit: "g/L"}
 
   - name: dim_site_scd2_versions_close_contiguously
     model: dim_site
@@ -257,6 +257,9 @@ unit_tests:
 
   - name: fact_joins_the_version_true_at_receipt
     model: fact_result
+    overrides:
+      macros:
+        is_incremental: false
     given:
       - input: ref('stg_specimen')
         rows:
@@ -284,6 +287,9 @@ unit_tests:
 
   - name: fact_keeps_incomplete_timestamps_null
     model: fact_result
+    overrides:
+      macros:
+        is_incremental: false
     given:
       - input: ref('stg_specimen')
         rows:

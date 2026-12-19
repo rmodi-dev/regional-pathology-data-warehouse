@@ -108,3 +108,18 @@ The committed expected-defects manifest ([stage-05-expected-defects.json](eviden
 | over_length_code | validity | 5 |
 
 Negative intervals are routed to DQA in stage 8, never clamped.
+
+## Stage 6 — ETL landing (raw → staging → core)
+
+Python lands the raw layer; dbt owns the transformation (ADR 0002). Generate a clean batch, land it, then build:
+
+```bash
+cd ~/regional-pathology-data-warehouse
+uv run python -m rpdw.synth --seed 20261218 --specimens 2000 --out data/synthetic
+uv run python -m rpdw.etl --input data/synthetic
+uv run dbt build --project-dir dbt --profiles-dir dbt
+```
+
+The landing is idempotent: each file becomes one `raw.landing_batch` row keyed by its content hash, and payload rows merge on their natural keys, so re-running the same batch produces zero delta. Every landed table writes one audit row attributed to the run; the account and client address are derived from the connection. `audit.event` is append-only and grows by design — it is excluded from the zero-delta comparison.
+
+Defect-mode batches stay opt-in until DQA lands (stage 7): the raw MERGE assumes unique natural keys per batch, and the generator's `duplicate_result` class deliberately violates that, so defect reconciliation is sequenced after the quarantine path exists.

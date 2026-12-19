@@ -40,3 +40,7 @@ INNER JOIN {{ ref('dim_test') }} AS test
     ON test.test_code = r.test_code
 INNER JOIN {{ ref('dim_specimen_type') }} AS spec
     ON spec.specimen_type_code = s.specimen_type_code
+{% if is_incremental() %}
+WHERE s.batch_id > (SELECT COALESCE(MAX(batch_id), 0) FROM {{ this }})
+    OR r.batch_id > (SELECT COALESCE(MAX(batch_id), 0) FROM {{ this }})
+{% endif %}

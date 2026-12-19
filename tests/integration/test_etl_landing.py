@@ -1,0 +1,177 @@
+"""Integration: the ETL lands raw idempotently; the full path double-runs to zero delta.
+
+The scratch database is Alembic-upgraded and the generator produces a clean batch.
+Audit rows are compared by id, never by timestamp (test-strategy). audit.event is
+append-only by design and is excluded from the zero-delta comparison.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, text
+
+import rpdw.migrations
+from rpdw import audit, etl, synth
+from rpdw.db import connection, engine_url
+from rpdw.models import Base
+
+pytestmark = pytest.mark.integration
+
+ROOT = Path(__file__).resolve().parents[2]
+DBT = ROOT / "dbt"
+MIGRATIONS = Path(rpdw.migrations.__file__).resolve().parent
+RAW_TABLES = set(synth.OUTPUT_COLUMNS)
+CORE_TABLES = {table.name for table in Base.metadata.tables.values()}
+
+
+@pytest.fixture(scope="module")
+def scratch_database() -> Iterator[str]:
+    name = f"rpdw_etl_{uuid.uuid4().hex[:8]}"
+    admin = create_engine(engine_url("master"), isolation_level="AUTOCOMMIT")
+    try:
+        with admin.connect() as conn:
+            conn.execute(text(f"CREATE DATABASE [{name}]"))
+        cfg = Config()
+        cfg.set_main_option("script_location", str(MIGRATIONS))
+        cfg.set_main_option("rpdw_database", name)
+        command.upgrade(cfg, "head")
+        yield name
+    finally:
+        with admin.connect() as conn:
+            conn.execute(text(f"ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE"))
+            conn.execute(text(f"DROP DATABASE [{name}]"))
+        admin.dispose()
+
+
+@pytest.fixture(scope="module")
+def clean_batch(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    directory = tmp_path_factory.mktemp("etl-batch")
+    synth.generate(synth.DEFAULT_SEED, 300, directory)
+    return directory
+
+
+@pytest.fixture(scope="module")
+def profiles_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    directory = tmp_path_factory.mktemp("etl-profiles")
+    example = (DBT / "profiles.example.yml").read_text(encoding="utf-8")
+    (directory / "profiles.yml").write_text(example, encoding="utf-8")
+    return directory
+
+
+def _build(database: str, profiles: Path) -> None:
+    env = dict(os.environ)
+    env["RPDW_DBT_DATABASE"] = database
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from dbt.cli.main import cli; cli()",
+            "build",
+            "--project-dir",
+            str(DBT),
+            "--profiles-dir",
+            str(profiles),
+        ],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=600,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def _state(database: str) -> dict[str, tuple[int, object]]:
+    targets = [("raw", "landing_batch")]
+    targets += [("raw", table) for table in sorted(RAW_TABLES)]
+    targets += [("core", table) for table in sorted(CORE_TABLES)]
+    engine = create_engine(engine_url(database))
+    try:
+        state: dict[str, tuple[int, object]] = {}
+        with engine.connect() as conn:
+            for schema, table in targets:
+                row = conn.execute(
+                    text(
+                        f"SELECT COUNT(*), CHECKSUM_AGG(BINARY_CHECKSUM(*)) "
+                        f"FROM [{schema}].[{table}]"
+                    )
+                ).one()
+                state[f"{schema}.{table}"] = (int(row[0]), row[1])
+        return state
+    finally:
+        engine.dispose()
+
+
+def _audit_count(database: str) -> int:
+    engine = create_engine(engine_url(database))
+    try:
+        with engine.connect() as conn:
+            return int(conn.execute(text("SELECT COUNT(*) FROM audit.event")).scalar_one())
+    finally:
+        engine.dispose()
+
+
+def test_load_lands_batches_payload_and_attributed_audit(
+    scratch_database: str, clean_batch: Path
+) -> None:
+    landed = etl.load(clean_batch, database=scratch_database)
+    assert set(landed) == RAW_TABLES
+    engine = create_engine(engine_url(scratch_database))
+    try:
+        with engine.connect() as conn:
+            batches = conn.execute(text("SELECT COUNT(*) FROM raw.landing_batch")).scalar_one()
+            assert int(batches) == len(RAW_TABLES)
+            for table in sorted(RAW_TABLES):
+                count = conn.execute(text(f"SELECT COUNT(*) FROM raw.[{table}]")).scalar_one()
+                assert int(count) == landed[table]
+            expected = conn.execute(
+                text("SELECT SUSER_SNAME(), CONNECTIONPROPERTY('client_net_address')")
+            ).one()
+            rows = conn.execute(
+                text("SELECT account, action, client_address FROM audit.event")
+            ).all()
+            assert len(rows) == len(RAW_TABLES)
+            for row in rows:
+                assert row[0] == expected[0]
+                assert row[1] == "etl.load"
+                assert row[2] == expected[1]
+    finally:
+        engine.dispose()
+
+
+def test_double_run_is_zero_delta(
+    scratch_database: str, clean_batch: Path, profiles_dir: Path
+) -> None:
+    _build(scratch_database, profiles_dir)
+    before = _state(scratch_database)
+    audit_before = _audit_count(scratch_database)
+    etl.load(clean_batch, database=scratch_database)
+    _build(scratch_database, profiles_dir)
+    assert _state(scratch_database) == before
+    # audit is append-only: it grows by exactly one row per landed table, by design
+    assert _audit_count(scratch_database) == audit_before + len(RAW_TABLES)
+
+
+def test_audit_outside_run_is_null_in_the_database(scratch_database: str) -> None:
+    with connection(database=scratch_database) as conn:
+        ceiling = conn.execute("SELECT ISNULL(MAX(event_id), 0) FROM audit.event").fetchone()
+        assert ceiling is not None
+        account_row = conn.execute("SELECT SUSER_SNAME()").fetchone()
+        assert account_row is not None
+        audit.write_audit(
+            conn, account=str(account_row[0]), action="etl.test", detail="outside a run"
+        )
+        row = conn.execute(
+            "SELECT client_address FROM audit.event WHERE event_id > ?", (int(ceiling[0]),)
+        ).fetchone()
+        assert row is not None
+        assert row[0] is None
