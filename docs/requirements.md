@@ -7,7 +7,7 @@ Each requirement is tagged to the stage that delivers it and the test or artifac
 | ID | Requirement | Stage | Verification | Status |
 | --- | --- | --- | --- | --- |
 | FR-01 | Synthetic generator covering at least three sites, seeded and deterministic, with an expected-defects manifest | 5 | Determinism hash test; committed manifest | Met — [stage-05-synthetic.md](evidence/stage-05-synthetic.md); 4 sites, same-seed byte-identical, 50-defect manifest reconciled |
-| FR-02 | Medallion landing raw → staging → core with idempotency at every write boundary | 6 | Double-run zero-delta transcript | Pending |
+| FR-02 | Medallion landing raw → staging → core with idempotency at every write boundary | 6 | Double-run zero-delta transcript | Met — [stage-06-etl.md](evidence/stage-06-etl.md); counts and checksums unchanged across a second load and build |
 | FR-03 | DQA rules tagged to DAMA dimensions with severities; quarantine-not-drop | 7 | Quarantine counts reconcile to the manifest | Pending |
 | FR-04 | Turnaround facts: receipt-to-result, receipt-to-authorise, result-to-report; exception fact | 8 | Known-truth assertions; SQL percentile artifacts | Pending |
 | FR-05 | Power BI suite: Overview, Site Comparison, Specimen/Panel drillthrough, DQA Exceptions | 9 | Measure-contract comparison; screenshots | Pending |
@@ -25,7 +25,7 @@ Each requirement is tagged to the stage that delivers it and the test or artifac
 | NFR-04 | Monitoring always-on with explicit memory limits and bounded retention | 12 | Compose limits; targets-up transcript | Pending |
 | NFR-05 | CI green on every pushed commit; run numbers observed | all | Evidence ledger | In progress |
 | NFR-06 | Wheel-contents check as a unit test so a missing asset cannot ship | 13 | Unit test | Pending |
-| NFR-07 | Audit rows for security-relevant actions: account, action, client address, detail, UTC timestamp; client address bound per run (D9) | 3, 6 | Schema; attribution test incl. null-for-non-run | Schema delivered — [stage-03-migrations.md](evidence/stage-03-migrations.md); attribution test pending stage 6 |
+| NFR-07 | Audit rows for security-relevant actions: account, action, client address, detail, UTC timestamp; client address bound per run (D9) | 3, 6 | Schema; attribution test incl. null-for-non-run | Met — [stage-06-etl.md](evidence/stage-06-etl.md); attributed inside a run, NULL outside, compared by id |
 | NFR-08 | Repository hygiene: locked dependencies, pre-commit suite, conventional commits | 0 | Pre-commit transcript; CI run | Met — evidence ledger, stage 0 |
 
 ## User stories (GUI-first)
