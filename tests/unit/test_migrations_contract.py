@@ -33,15 +33,16 @@ def _script_directory() -> ScriptDirectory:
 
 
 def _head_raw_tables() -> dict[str, tuple[str, ...]]:
-    directory = _script_directory()
-    head = directory.get_current_head()
-    assert head is not None
-    script = directory.get_revision(head)
-    spec = importlib.util.spec_from_file_location("rpdw_head_revision", script.path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return cast(dict[str, tuple[str, ...]], getattr(module, "RAW_TABLES"))
+    # Derived from the graph: the declaring revision is not necessarily the head.
+    for script in _script_directory().walk_revisions():
+        spec = importlib.util.spec_from_file_location("rpdw_revision", script.path)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        declared = getattr(module, "RAW_TABLES", None)
+        if declared is not None:
+            return cast(dict[str, tuple[str, ...]], declared)
+    raise AssertionError("no revision declares RAW_TABLES")
 
 
 def test_migrations_ship_inside_the_package() -> None:

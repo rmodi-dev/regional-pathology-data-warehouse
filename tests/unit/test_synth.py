@@ -19,17 +19,19 @@ MIGRATIONS = Path(rpdw.migrations.__file__).resolve().parent
 
 
 def _raw_tables() -> dict[str, tuple[str, ...]]:
+    # Derived from the graph: the declaring revision is not necessarily the head.
     cfg = Config()
     cfg.set_main_option("script_location", str(MIGRATIONS))
     directory = ScriptDirectory.from_config(cfg)
-    head = directory.get_current_head()
-    assert head is not None
-    script = directory.get_revision(head)
-    spec = importlib.util.spec_from_file_location("rpdw_head_revision", script.path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return cast(dict[str, tuple[str, ...]], getattr(module, "RAW_TABLES"))
+    for script in directory.walk_revisions():
+        spec = importlib.util.spec_from_file_location("rpdw_revision", script.path)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        declared = getattr(module, "RAW_TABLES", None)
+        if declared is not None:
+            return cast(dict[str, tuple[str, ...]], declared)
+    raise AssertionError("no revision declares RAW_TABLES")
 
 
 def _read(path: Path) -> list[dict[str, str]]:

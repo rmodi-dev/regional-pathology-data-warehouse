@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: dqa_result
+    description: Result-grain DQA surface over raw, pre-cast and pre-dedup; evaluated by GX.
+  - name: dqa_specimen
+    description: Specimen-grain DQA surface over raw; specimen-level rules quarantine one row each.

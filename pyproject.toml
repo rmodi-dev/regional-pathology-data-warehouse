@@ -3,11 +3,14 @@ name = "rpdw"
 description = "Regional Pathology Data Warehouse and Power BI suite. All data is synthetic."
 readme = "README.md"
 requires-python = ">=3.12"
+
 dynamic = ["version"]
+
 dependencies = [
   "alembic>=1.13",
   "dbt-core>=1.12,<1.13",
   "dbt-sqlserver[pyodbc]>=1.12,<1.13",
+  "great-expectations>=1.25,<2",
   "pyodbc>=5.2",
   "sqlalchemy>=2.0",
 ]

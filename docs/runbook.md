@@ -123,3 +123,17 @@ uv run dbt build --project-dir dbt --profiles-dir dbt
 The landing is idempotent: each file becomes one `raw.landing_batch` row keyed by its content hash, and payload rows merge on their natural keys, so re-running the same batch produces zero delta. Every landed table writes one audit row attributed to the run; the account and client address are derived from the connection. `audit.event` is append-only and grows by design — it is excluded from the zero-delta comparison.
 
 Defect-mode batches land like any other batch: raw is keyed by `(batch_id, source_row_ordinal)`, so duplicate business keys are preserved faithfully and a re-run still produces zero delta. Staging deduplicates on the business key, and DQA owns defect routing. The whole batch is one transaction — an abort rolls back and writes an `etl.load.aborted` audit row.
+
+## Stage 7 — data quality and quarantine
+
+Build the DQA surfaces, then evaluate them. Rules are declared in `src/rpdw/dqa.py` and documented in [dqa-rules.md](dqa-rules.md).
+
+```bash
+cd ~/regional-pathology-data-warehouse
+uv sync
+uv run alembic upgrade head
+uv run dbt build --project-dir dbt --profiles-dir dbt
+uv run python -c "from rpdw import dqa; print(dqa.run())"
+```
+
+The printed mapping is the per-rule failing-row count. Reconcile it against `docs/evidence/stage-05-expected-defects.json`; any excess is a finding, not a number to adjust. Inspect the quarantined records with `SELECT rule_name, dama_dimension, specimen_id, payload FROM audit.quarantine ORDER BY rule_name, specimen_id`. Re-running is idempotent: quarantine is refreshed for the evaluated relations, so a remediated row leaves quarantine while the source rows are never deleted.

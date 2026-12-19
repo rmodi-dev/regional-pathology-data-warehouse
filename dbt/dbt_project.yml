@@ -23,6 +23,9 @@ models:
     staging:
       +schema: staging
       +materialized: view
+    dqa:
+      +schema: staging
+      +materialized: view
     core:
       +schema: core
       +materialized: table

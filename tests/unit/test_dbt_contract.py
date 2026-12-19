@@ -26,17 +26,20 @@ def _load(path: Path) -> dict[str, object]:
 
 
 def _raw_tables() -> dict[str, tuple[str, ...]]:
+    # The raw contract is declared by the revision that creates the payload tables,
+    # not necessarily by the head. Walk newest-first and take the latest declaration.
     cfg = Config()
     cfg.set_main_option("script_location", str(MIGRATIONS))
     directory = ScriptDirectory.from_config(cfg)
-    head = directory.get_current_head()
-    assert head is not None
-    script = directory.get_revision(head)
-    spec = importlib.util.spec_from_file_location("rpdw_head_revision", script.path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return cast(dict[str, tuple[str, ...]], getattr(module, "RAW_TABLES"))
+    for script in directory.walk_revisions():
+        spec = importlib.util.spec_from_file_location("rpdw_revision", script.path)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        declared = getattr(module, "RAW_TABLES", None)
+        if declared is not None:
+            return cast(dict[str, tuple[str, ...]], declared)
+    raise AssertionError("no revision declares RAW_TABLES")
 
 
 def _project() -> dict[str, object]:
