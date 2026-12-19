@@ -1,4 +1,4 @@
-"""Integration: quarantine reconciles to the committed manifest and re-runs cleanly."""
+"""Integration: quarantine reconciles, excludes, and returns remediated rows."""
 
 from __future__ import annotations
 
@@ -28,10 +28,11 @@ MANIFEST = json.loads(
     (ROOT / "docs" / "evidence" / "stage-05-expected-defects.json").read_text(encoding="utf-8")
 )
 EXPECTED = {entry["class"]: entry["count"] for entry in MANIFEST["classes"]}
+TARGETS = {entry["class"]: entry["targets"] for entry in MANIFEST["classes"]}
 
 
 @pytest.fixture(scope="module")
-def defect_warehouse(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
+def scratch_database() -> Iterator[str]:
     name = f"rpdw_dqa_{uuid.uuid4().hex[:8]}"
     admin = create_engine(engine_url("master"), isolation_level="AUTOCOMMIT")
     try:
@@ -41,39 +42,64 @@ def defect_warehouse(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         cfg.set_main_option("script_location", str(MIGRATIONS))
         cfg.set_main_option("rpdw_database", name)
         command.upgrade(cfg, "head")
-        batch = tmp_path_factory.mktemp("dqa-batch")
-        synth.generate(synth.DEFAULT_SEED, synth.DEFAULT_SPECIMENS, batch, defects=True)
-        etl.load(batch, database=name)
-        env = dict(os.environ)
-        env["RPDW_DBT_DATABASE"] = name
-        profiles = tmp_path_factory.mktemp("dqa-profiles")
-        (profiles / "profiles.yml").write_text(
-            (DBT / "profiles.example.yml").read_text(encoding="utf-8"), encoding="utf-8"
-        )
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-c",
-                "from dbt.cli.main import cli; cli()",
-                "build",
-                "--project-dir",
-                str(DBT),
-                "--profiles-dir",
-                str(profiles),
-            ],
-            capture_output=True,
-            text=True,
-            env=env,
-            timeout=900,
-            check=False,
-        )
-        assert result.returncode == 0, result.stdout + result.stderr
         yield name
     finally:
         with admin.connect() as conn:
             conn.execute(text(f"ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE"))
             conn.execute(text(f"DROP DATABASE [{name}]"))
         admin.dispose()
+
+
+@pytest.fixture(scope="module")
+def profiles_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    directory = tmp_path_factory.mktemp("dqa-profiles")
+    (directory / "profiles.yml").write_text(
+        (DBT / "profiles.example.yml").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    return directory
+
+
+@pytest.fixture(scope="module")
+def loaded_warehouse(
+    scratch_database: str, profiles_dir: Path, tmp_path_factory: pytest.TempPathFactory
+) -> str:
+    batch = tmp_path_factory.mktemp("dqa-batch")
+    synth.generate(synth.DEFAULT_SEED, synth.DEFAULT_SPECIMENS, batch, defects=True)
+    etl.load(batch, database=scratch_database)
+    _build(scratch_database, profiles_dir)
+    return scratch_database
+
+
+def _build(database: str, profiles: Path) -> None:
+    env = dict(os.environ)
+    env["RPDW_DBT_DATABASE"] = database
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from dbt.cli.main import cli; cli()",
+            "build",
+            "--project-dir",
+            str(DBT),
+            "--profiles-dir",
+            str(profiles),
+        ],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=900,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def _scalar(database: str, sql: str) -> int:
+    engine = create_engine(engine_url(database))
+    try:
+        with engine.connect() as conn:
+            return int(conn.execute(text(sql)).scalar_one())
+    finally:
+        engine.dispose()
 
 
 def _quarantine_counts(database: str) -> dict[str, int]:
@@ -88,16 +114,16 @@ def _quarantine_counts(database: str) -> dict[str, int]:
         engine.dispose()
 
 
-def test_quarantine_counts_reconcile_to_the_committed_manifest(defect_warehouse: str) -> None:
-    counts = dqa.run(database=defect_warehouse)
+def test_quarantine_counts_reconcile_to_the_committed_manifest(loaded_warehouse: str) -> None:
+    counts = dqa.run(database=loaded_warehouse)
     assert counts == EXPECTED
-    assert _quarantine_counts(defect_warehouse) == EXPECTED
+    assert _quarantine_counts(loaded_warehouse) == EXPECTED
     assert sum(counts.values()) == MANIFEST["total_defects"]
 
 
-def test_every_quarantined_row_carries_its_payload_and_attribution(defect_warehouse: str) -> None:
-    dqa.run(database=defect_warehouse)
-    engine = create_engine(engine_url(defect_warehouse))
+def test_every_quarantined_row_carries_its_payload_and_attribution(loaded_warehouse: str) -> None:
+    dqa.run(database=loaded_warehouse)
+    engine = create_engine(engine_url(loaded_warehouse))
     try:
         with engine.connect() as conn:
             rows = conn.execute(
@@ -116,9 +142,61 @@ def test_every_quarantined_row_carries_its_payload_and_attribution(defect_wareho
         assert json.loads(str(row[4]))
 
 
-def test_rerunning_dqa_is_idempotent(defect_warehouse: str) -> None:
-    first = dqa.run(database=defect_warehouse)
-    before = _quarantine_counts(defect_warehouse)
-    second = dqa.run(database=defect_warehouse)
-    assert second == first
-    assert _quarantine_counts(defect_warehouse) == before
+def test_rerunning_dqa_is_idempotent(loaded_warehouse: str) -> None:
+    first = dqa.run(database=loaded_warehouse)
+    before = _quarantine_counts(loaded_warehouse)
+    assert dqa.run(database=loaded_warehouse) == first
+    assert _quarantine_counts(loaded_warehouse) == before
+
+
+def test_quarantined_source_rows_are_excluded_from_staging(
+    loaded_warehouse: str, profiles_dir: Path
+) -> None:
+    dqa.run(database=loaded_warehouse)
+    _build(loaded_warehouse, profiles_dir)
+    for relation, model in (("result", "stg_result"), ("specimen", "stg_specimen")):
+        raw_rows = _scalar(loaded_warehouse, f"SELECT COUNT(*) FROM raw.{relation}")
+        held = _scalar(
+            loaded_warehouse,
+            f"SELECT COUNT(*) FROM audit.quarantine WHERE source_relation = '{relation}'",
+        )
+        staged = _scalar(loaded_warehouse, f"SELECT COUNT(*) FROM staging.{model}")
+        assert staged == raw_rows - held
+
+
+def test_remediation_returns_rows_to_staging(loaded_warehouse: str, profiles_dir: Path) -> None:
+    # Restore the injected missing test codes from the manifest, re-evaluate, and
+    # confirm the rows return. The original state is restored afterwards so the
+    # shared module warehouse is left as the other tests expect.
+    dqa.run(database=loaded_warehouse)
+    _build(loaded_warehouse, profiles_dir)
+    before = _scalar(loaded_warehouse, "SELECT COUNT(*) FROM staging.stg_result")
+    engine = create_engine(engine_url(loaded_warehouse), isolation_level="AUTOCOMMIT")
+    try:
+        with engine.connect() as conn:
+            for target in TARGETS["missing_test_code"]:
+                conn.execute(
+                    text(
+                        "UPDATE raw.result SET test_code = :code "
+                        "WHERE specimen_id = :sid AND test_code = ''"
+                    ),
+                    {"code": target["test_code"], "sid": target["specimen_id"]},
+                )
+        repaired = dqa.run(database=loaded_warehouse)
+        assert repaired["missing_test_code"] == 0
+        _build(loaded_warehouse, profiles_dir)
+        after = _scalar(loaded_warehouse, "SELECT COUNT(*) FROM staging.stg_result")
+        assert after == before + EXPECTED["missing_test_code"]
+        with engine.connect() as conn:
+            for target in TARGETS["missing_test_code"]:
+                conn.execute(
+                    text(
+                        "UPDATE raw.result SET test_code = '' "
+                        "WHERE specimen_id = :sid AND test_code = :code"
+                    ),
+                    {"code": target["test_code"], "sid": target["specimen_id"]},
+                )
+        assert dqa.run(database=loaded_warehouse) == EXPECTED
+        _build(loaded_warehouse, profiles_dir)
+    finally:
+        engine.dispose()

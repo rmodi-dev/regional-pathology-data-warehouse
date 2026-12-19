@@ -26,3 +26,9 @@ Rules run over dbt-owned views in the `staging` schema, built from `raw` **befor
 ## Reconciliation
 
 Quarantine counts are reconciled against `docs/evidence/stage-05-expected-defects.json`. Any excess is a finding to investigate, not a number to adjust.
+
+## Exclusion and reprocess
+
+Staging excludes quarantined **source rows**, matched on `(source_relation, source_row_id)`. Excluding by row rather than by business key is deliberate: for a duplicate, the surplus row is held and the clean representative still reaches core.
+
+The DQA surfaces read raw directly and are not filtered, so every row is re-evaluated on each run. When a source row is remediated it stops failing, leaves quarantine on the next evaluation, and returns to staging on the next build. The operational sequence is therefore build, evaluate, build.

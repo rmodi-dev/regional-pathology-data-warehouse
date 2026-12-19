@@ -137,3 +137,13 @@ uv run python -c "from rpdw import dqa; print(dqa.run())"
 ```
 
 The printed mapping is the per-rule failing-row count. Reconcile it against `docs/evidence/stage-05-expected-defects.json`; any excess is a finding, not a number to adjust. Inspect the quarantined records with `SELECT rule_name, dama_dimension, specimen_id, payload FROM audit.quarantine ORDER BY rule_name, specimen_id`. Re-running is idempotent: quarantine is refreshed for the evaluated relations, so a remediated row leaves quarantine while the source rows are never deleted.
+
+Staging excludes quarantined source rows, so the operational sequence is build, evaluate, build:
+
+```bash
+uv run dbt build --project-dir dbt --profiles-dir dbt
+uv run python -c "from rpdw import dqa; print(dqa.run())"
+uv run dbt build --project-dir dbt --profiles-dir dbt
+```
+
+After remediating source data, re-run the same sequence: the row stops failing, leaves quarantine, and returns to staging.

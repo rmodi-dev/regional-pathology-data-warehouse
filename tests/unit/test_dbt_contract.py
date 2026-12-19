@@ -189,3 +189,13 @@ def test_fact_declares_relationships_and_the_grain_singular_test_exists() -> Non
     }
     assert (DBT / "tests" / "fact_result_grain_unique.sql").is_file()
     assert (DBT / "tests" / "bridge_panel_test_grain_unique.sql").is_file()
+
+
+def test_staging_excludes_quarantined_source_rows() -> None:
+    # Exclusion is by source row id, so a duplicate's clean representative survives.
+    for model, relation in (("stg_result", "result"), ("stg_specimen", "specimen")):
+        sql = (DBT / "models" / "staging" / f"{model}.sql").read_text(encoding="utf-8")
+        assert "source('audit', 'quarantine')" in sql, model
+        assert "NOT EXISTS" in sql, model
+        assert f"q.source_relation = '{relation}'" in sql, model
+        assert "q.source_row_id" in sql, model

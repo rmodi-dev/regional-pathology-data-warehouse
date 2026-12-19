@@ -8,7 +8,7 @@ Each requirement is tagged to the stage that delivers it and the test or artifac
 | --- | --- | --- | --- | --- |
 | FR-01 | Synthetic generator covering at least three sites, seeded and deterministic, with an expected-defects manifest | 5 | Determinism hash test; committed manifest | Met — [stage-05-synthetic.md](evidence/stage-05-synthetic.md); 4 sites, same-seed byte-identical, 50-defect manifest reconciled |
 | FR-02 | Medallion landing raw → staging → core with idempotency at every write boundary | 6 | Double-run zero-delta transcript | Met — [stage-06-etl.md](evidence/stage-06-etl.md); counts and checksums unchanged across a second load and build |
-| FR-03 | DQA rules tagged to DAMA dimensions with severities; quarantine-not-drop | 7 | Quarantine counts reconcile to the manifest | Pending |
+| FR-03 | DQA rules tagged to DAMA dimensions with severities; quarantine-not-drop | 7 | Quarantine counts reconcile to the manifest | Met — stage-07-dqa.md; 50 quarantined rows reconcile per class, exclusion and remediation tested |
 | FR-04 | Turnaround facts: receipt-to-result, receipt-to-authorise, result-to-report; exception fact | 8 | Known-truth assertions; SQL percentile artifacts | Pending |
 | FR-05 | Power BI suite: Overview, Site Comparison, Specimen/Panel drillthrough, DQA Exceptions | 9 | Measure-contract comparison; screenshots | Pending |
 | FR-06 | Downloadable compiled .pbix on GitHub Releases | 10, 16 | Release download verified; SHA256 in ledger | Pending |

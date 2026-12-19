@@ -30,3 +30,11 @@ sources:
         description: Specimen-level receipt events as landed.
       - name: result
         description: Result-line completion timestamps as landed; nullable until complete.
+  - name: audit
+    schema: audit
+    description: >
+      Alembic-owned audit relations (D7). dbt reads quarantine to exclude failing
+      source rows from staging; it never writes here.
+    tables:
+      - name: quarantine
+        description: One row per (rule, source relation, source row) with the failing payload.
