@@ -78,3 +78,14 @@ uv run pytest tests/integration -m integration
 `dbt build` runs the unit tests first, then builds the staging views and core tables, then the schema and singular tests. On the empty raw layer the star builds empty and every test passes vacuously; the inline unit fixtures prove the transformation logic until the generator lands in stage 5. The integration suite additionally runs the build twice on a scratch database and reconciles counts and checksums to zero delta.
 
 On the Windows host, `dbt parse` runs without a connection (copy the example profile first); `compile` and `build` can run against the SSH forward with ODBC Driver 18 installed, or on the VM as above.
+
+## Stage 5 — synthetic generator
+
+The generator is deterministic and stdlib-only; it writes one CSV per raw payload table plus a batch manifest. Output is gitignored (`data/`); the committed expected-defects manifest arrives with the defect-injection layer (5B).
+
+```bash
+cd ~/regional-pathology-data-warehouse
+uv run python -m rpdw.synth --seed 20261218 --specimens 2000 --out data/synthetic
+```
+
+The same seed reproduces byte-identical files (the unit suite asserts this). Default scale is ~0.5 MB of CSV, far inside the 10 GB Express cap; `--specimens` scales the volume and stage 12 monitors the loaded database size. Null completion timestamps are empty CSV cells, which the ETL maps to SQL NULL at load (stage 6).

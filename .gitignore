@@ -56,6 +56,9 @@ dbt/logs/
 dbt/dbt_packages/
 dbt/.user.yml
 
+# Synthetic generator output: bulk CSVs are reproducible from the seed, never committed
+data/
+
 # OS noise
 .DS_Store
 Thumbs.db
