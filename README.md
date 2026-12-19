@@ -12,7 +12,7 @@ A star-schema data warehouse on SQL Server 2022 Express, loaded by a Python + db
 
 | Discipline | What is exercised | Where to look |
 | --- | --- | --- |
-| Data engineering | Medallion landing with idempotent write boundaries, deterministic surrogate keys, batch lineage | [star-schema-design](docs/star-schema-design.md), [implementation plan](docs/implementation-plan.md) |
+| Data engineering | Medallion landing with idempotent write boundaries, deterministic surrogate keys, batch lineage | [star-schema-design](docs/star-schema-design.md), [dbt project](dbt/README.md), [implementation plan](docs/implementation-plan.md) |
 | Data analytics | Declared fact grain, conformed dimensions, SCD2 history, turnaround measure contracts | [star-schema-design](docs/star-schema-design.md) |
 | Software engineering | SQLAlchemy 2.0 typed mappings, Alembic migrations with a tested upgrade/downgrade round-trip, strict type checking | [src/rpdw/](src/rpdw/), [test strategy](docs/test-strategy.md) |
 | Cybersecurity | Loopback-only TDS, SSH-forward access over a private mesh, per-run masked CI secrets, private vulnerability reporting | [architecture](docs/architecture.md), [ADR 0005](docs/adr/0005-remote-access-ssh-forward-tailscale.md), [SECURITY.md](SECURITY.md) |
@@ -115,7 +115,7 @@ The [evidence ledger](docs/evidence/README.md) indexes every closed stage by com
 
 ## Delivery status
 
-Stages 0–3 are closed with committed evidence: repository hygiene, VM provisioning, the SQL Server connection path, and the Alembic baseline. Later stages — the dbt transformation layer, the synthetic generator, the ETL, DQA, the Power BI suite and the release artifacts — are specified in the plan and are not claimed here until their evidence exists.
+Stages 0–4 are closed with committed evidence: repository hygiene, VM provisioning, the SQL Server connection path, the Alembic baseline, and the dbt star-schema build. Later stages — the synthetic generator, the ETL, DQA, the Power BI suite and the release artifacts — are specified in the plan and are not claimed here until their evidence exists.
 
 | Evidence | What it captures |
 | --- | --- |
@@ -123,6 +123,7 @@ Stages 0–3 are closed with committed evidence: repository hygiene, VM provisio
 | [stage-01-bringup.md](docs/evidence/stage-01-bringup.md) | VM bring-up and the platform gate |
 | [stage-02-connection.md](docs/evidence/stage-02-connection.md) | Engine identity, the SSH-forward proof and the CI integration gate |
 | [stage-03-migrations.md](docs/evidence/stage-03-migrations.md) | Database creation, derived migration head and the round-trip |
+| [stage-04-dbt.md](docs/evidence/stage-04-dbt.md) | The dbt build gate, observed counts and the defects the gates caught |
 
 The authoritative stage table and current position live in [docs/implementation-plan.md](docs/implementation-plan.md).
 
@@ -145,16 +146,20 @@ cp .env.example .env      # set a strong MSSQL_SA_PASSWORD; .env is gitignored
 docker compose up -d
 uv run python scripts/ensure_database.py
 uv run alembic upgrade head
+cp dbt/profiles.example.yml dbt/profiles.yml
+set -a; . ./.env; set +a
+uv run dbt build --project-dir dbt --profiles-dir dbt
 uv run pytest tests/integration -m integration
 ```
 
-From a Windows host, reach the warehouse for Power BI with `ssh -N -L 1433:127.0.0.1:1433 <vm>` over the tailnet and connect to `127.0.0.1,1433`.
+The dbt layer builds the staging views and the core star; the profile and gate detail are in [dbt/README.md](dbt/README.md). From a Windows host, reach the warehouse for Power BI with `ssh -N -L 1433:127.0.0.1:1433 <vm>` over the tailnet and connect to `127.0.0.1,1433`.
 
 ## Repository map
 
 | Path | Contents |
 | --- | --- |
 | `src/rpdw/` | Connection helpers, read mappings and the Alembic environment |
+| `dbt/` | The dbt-sqlserver project: sources, staging views, core star, schema and unit tests |
 | `scripts/` | Idempotent operational scripts and the tidy gate |
 | `tests/unit/`, `tests/integration/` | Contract tests and the real-server suite |
 | `infra/` | Shared cloud-init bootstrap, Hyper-V scripts, Terraform module |
@@ -164,7 +169,7 @@ From a Windows host, reach the warehouse for Power BI with `ssh -N -L 1433:127.0
 
 ## Documentation index
 
-[Requirements](docs/requirements.md) · [Architecture](docs/architecture.md) · [Star schema](docs/star-schema-design.md) · [Implementation plan](docs/implementation-plan.md) · [Test strategy](docs/test-strategy.md) · [Runbook](docs/runbook.md) · [Infrastructure](infra/README.md) · [Evidence ledger](docs/evidence/README.md) · [Security](SECURITY.md)
+[Requirements](docs/requirements.md) · [Architecture](docs/architecture.md) · [Star schema](docs/star-schema-design.md) · [dbt project](dbt/README.md) · [Implementation plan](docs/implementation-plan.md) · [Test strategy](docs/test-strategy.md) · [Runbook](docs/runbook.md) · [Infrastructure](infra/README.md) · [Evidence ledger](docs/evidence/README.md) · [Security](SECURITY.md)
 
 ## Licence
 
