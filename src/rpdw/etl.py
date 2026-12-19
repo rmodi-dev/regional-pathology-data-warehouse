@@ -2,11 +2,12 @@
 
 Python owns the landing layer; dbt owns staging -> core (ADR 0002). Each source file
 becomes one raw.landing_batch row keyed by its content hash, so re-landing identical
-content reuses the batch. Payload rows merge on the declared natural keys, so re-runs
-produce zero delta. Empty cells become NULL only for *_utc timestamp columns (SQL
-Server casts '' to 1900-01-01, not NULL); empty codes stay empty so key matching stays
-idempotent and DQA can flag them. Every landed table writes one audit row attributed
-to the run (D9); account and client address are derived from the connection.
+content reuses the batch. Payload rows merge on (batch_id, source_row_ordinal), the
+row's position in its source file, so a batch that carries duplicate business keys
+still lands and re-lands with zero delta (D53). Staging deduplicates on the business
+key. Empty cells become NULL only for *_utc timestamp columns (SQL Server casts ''
+to 1900-01-01, not NULL); empty codes stay empty so DQA can flag them. The batch is
+one transaction; an abort rolls back and is audited on its own connection (D54).
 """
 
 from __future__ import annotations
@@ -26,8 +27,8 @@ from rpdw import audit
 from rpdw.db import WAREHOUSE_DATABASE, connection
 from rpdw.synth import OUTPUT_COLUMNS
 
-# The landing grain per raw table; a contract test pins every key column to the
-# output schema (which is itself pinned to the Alembic raw contract).
+# The business key per raw table. Staging deduplicates on it; the landing layer keys
+# on (batch_id, source_row_ordinal) so duplicate business keys can land faithfully.
 NATURAL_KEYS: dict[str, tuple[str, ...]] = {
     "region": ("region_code",),
     "site": ("site_code", "valid_from_utc"),
@@ -38,6 +39,8 @@ NATURAL_KEYS: dict[str, tuple[str, ...]] = {
     "specimen": ("specimen_id",),
     "result": ("specimen_id", "test_code"),
 }
+
+LANDING_KEY: tuple[str, ...] = ("batch_id", "source_row_ordinal")
 
 
 @dataclass(frozen=True)
@@ -51,13 +54,7 @@ class SourceFile:
 
 
 class _BulkCursor(Protocol):
-    """The cursor slice this module uses, fully typed at the boundary (D39, D52).
-
-    pyodbc's own ``executemany`` stub is ``Sequence | Iterator | Generator`` without type
-    arguments, which strict mode flags as partially unknown. Casting the cursor to this
-    narrow protocol gives the bulk insert a concrete signature without weakening any
-    strict rule or suppressing a diagnostic.
-    """
+    """The cursor slice this module uses, fully typed at the boundary (D39, D52)."""
 
     fast_executemany: bool
 
@@ -107,10 +104,14 @@ def load_manifest(input_dir: Path) -> list[SourceFile]:
     return sources
 
 
-def _read_rows(path: Path, table: str) -> list[tuple[str | None, ...]]:
+def _read_rows(path: Path, table: str) -> list[tuple[object, ...]]:
+    """Payload values plus the row's 1-based ordinal within its source file."""
     columns = OUTPUT_COLUMNS[table]
     with path.open(encoding="utf-8", newline="") as handle:
-        return [tuple(map_cell(c, row[c] or "") for c in columns) for row in csv.DictReader(handle)]
+        return [
+            (*(map_cell(c, row[c] or "") for c in columns), ordinal)
+            for ordinal, row in enumerate(csv.DictReader(handle), start=1)
+        ]
 
 
 def _ensure_batch(conn: pyodbc.Connection, source: SourceFile) -> int:
@@ -131,14 +132,12 @@ def _ensure_batch(conn: pyodbc.Connection, source: SourceFile) -> int:
 
 
 def _merge_sql(table: str) -> str:
-    """Set-based MERGE on the natural keys; names are module constants, not input."""
+    """Set-based MERGE on the landing key; names are module constants, not input."""
     columns = OUTPUT_COLUMNS[table]
-    keys = NATURAL_KEYS[table]
-    updates = [c for c in columns if c not in keys]
-    on_clause = " AND ".join(f"t.{k} = s.{k}" for k in keys)
-    set_clause = ", ".join([f"t.{c} = s.{c}" for c in updates] + ["t.batch_id = s.batch_id"])
-    insert_cols = ", ".join([*columns, "batch_id"])
-    insert_vals = ", ".join(f"s.{c}" for c in [*columns, "batch_id"])
+    on_clause = " AND ".join(f"t.{k} = s.{k}" for k in LANDING_KEY)
+    set_clause = ", ".join(f"t.{c} = s.{c}" for c in columns)
+    insert_cols = ", ".join([*columns, *LANDING_KEY])
+    insert_vals = ", ".join(f"s.{c}" for c in [*columns, *LANDING_KEY])
     return (
         f"MERGE raw.{table} AS t USING #{table} AS s ON {on_clause} "
         f"WHEN MATCHED THEN UPDATE SET {set_clause} "
@@ -147,20 +146,24 @@ def _merge_sql(table: str) -> str:
 
 
 def _merge_rows(
-    conn: pyodbc.Connection, table: str, batch_id: int, rows: list[tuple[str | None, ...]]
+    conn: pyodbc.Connection, table: str, batch_id: int, rows: list[tuple[object, ...]]
 ) -> int:
     """Stage the batch in a temp table, then MERGE it into the raw table in one pass."""
     columns = OUTPUT_COLUMNS[table]
     col_defs = ", ".join(f"{c} NVARCHAR(200) NULL" for c in columns)
-    conn.execute(f"CREATE TABLE #{table} ({col_defs}, batch_id BIGINT NOT NULL)")
+    conn.execute(
+        f"CREATE TABLE #{table} ({col_defs}, "
+        "source_row_ordinal INT NOT NULL, batch_id BIGINT NOT NULL)"
+    )
     if rows:
         cursor = cast(_BulkCursor, conn.cursor())
         try:
             cursor.fast_executemany = True
             cursor.setinputsizes(
-                [(pyodbc.SQL_WVARCHAR, 200, 0)] * len(columns) + [(pyodbc.SQL_BIGINT, 0, 0)]
+                [(pyodbc.SQL_WVARCHAR, 200, 0)] * len(columns)
+                + [(pyodbc.SQL_INTEGER, 0, 0), (pyodbc.SQL_BIGINT, 0, 0)]
             )
-            placeholders = ", ".join("?" for _ in (*columns, "batch_id"))
+            placeholders = ", ".join("?" for _ in (*columns, *LANDING_KEY))
             cursor.executemany(
                 f"INSERT INTO #{table} VALUES ({placeholders})",
                 [(*row, batch_id) for row in rows],
@@ -176,26 +179,47 @@ def load(input_dir: Path, *, database: str = WAREHOUSE_DATABASE) -> dict[str, in
     """Land every manifest file idempotently; return per-table landed row counts."""
     sources = load_manifest(input_dir)
     landed: dict[str, int] = {}
-    with connection(database=database, autocommit=False) as conn:
-        identity = conn.execute(
-            "SELECT SUSER_SNAME(), CONNECTIONPROPERTY('client_net_address')"
-        ).fetchone()
-        assert identity is not None
-        account = str(identity[0])
-        address = cast(str | None, identity[1])
-        with audit.run_context(address):
-            for source in sources:
-                batch_id = _ensure_batch(conn, source)
-                rows = _read_rows(input_dir / source.file_name, source.source_name)
-                count = _merge_rows(conn, source.source_name, batch_id, rows)
+    try:
+        with connection(database=database, autocommit=False) as conn:
+            identity = conn.execute(
+                "SELECT SUSER_SNAME(), CONNECTIONPROPERTY('client_net_address')"
+            ).fetchone()
+            assert identity is not None
+            account = str(identity[0])
+            address = cast(str | None, identity[1])
+            try:
+                with audit.run_context(address):
+                    for source in sources:
+                        batch_id = _ensure_batch(conn, source)
+                        rows = _read_rows(input_dir / source.file_name, source.source_name)
+                        count = _merge_rows(conn, source.source_name, batch_id, rows)
+                        audit.write_audit(
+                            conn,
+                            account=account,
+                            action="etl.load",
+                            detail=f"batch {batch_id} {source.source_name}: {count} rows",
+                        )
+                        landed[source.source_name] = count
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+    except Exception as error:
+        # The batch rolled back, so the abort is recorded on its own connection.
+        with connection(database=database, autocommit=False) as conn:
+            identity = conn.execute(
+                "SELECT SUSER_SNAME(), CONNECTIONPROPERTY('client_net_address')"
+            ).fetchone()
+            assert identity is not None
+            with audit.run_context(cast(str | None, identity[1])):
                 audit.write_audit(
                     conn,
-                    account=account,
-                    action="etl.load",
-                    detail=f"batch {batch_id} {source.source_name}: {count} rows",
+                    account=str(identity[0]),
+                    action="etl.load.aborted",
+                    detail=f"{type(error).__name__}: {error}"[:1000],
                 )
-                conn.commit()
-                landed[source.source_name] = count
+            conn.commit()
+        raise
     return landed
 
 

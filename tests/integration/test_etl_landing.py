@@ -7,6 +7,8 @@ append-only by design and is excluded from the zero-delta comparison.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -175,3 +177,27 @@ def test_audit_outside_run_is_null_in_the_database(scratch_database: str) -> Non
         ).fetchone()
         assert row is not None
         assert row[0] is None
+
+
+def test_duplicate_business_keys_land_and_reland_with_zero_delta(
+    scratch_database: str, clean_batch: Path, profiles_dir: Path
+) -> None:
+    # D53 regression: a batch carrying duplicate business keys must land, and land
+    # again, without the MERGE 8672 that the natural-key landing key used to raise.
+    result_csv = clean_batch / "result.csv"
+    lines = result_csv.read_text(encoding="utf-8").splitlines(keepends=True)
+    result_csv.write_text("".join(lines) + lines[1], encoding="utf-8", newline="")
+    manifest_path = clean_batch / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for entry in manifest["files"]:
+        if entry["source_name"] == "result":
+            entry["row_count"] += 1
+            entry["content_sha256"] = hashlib.sha256(result_csv.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    etl.load(clean_batch, database=scratch_database)
+    _build(scratch_database, profiles_dir)
+    before = _state(scratch_database)
+    etl.load(clean_batch, database=scratch_database)
+    _build(scratch_database, profiles_dir)
+    assert _state(scratch_database) == before

@@ -122,4 +122,4 @@ uv run dbt build --project-dir dbt --profiles-dir dbt
 
 The landing is idempotent: each file becomes one `raw.landing_batch` row keyed by its content hash, and payload rows merge on their natural keys, so re-running the same batch produces zero delta. Every landed table writes one audit row attributed to the run; the account and client address are derived from the connection. `audit.event` is append-only and grows by design — it is excluded from the zero-delta comparison.
 
-Defect-mode batches stay opt-in until DQA lands (stage 7): the raw MERGE assumes unique natural keys per batch, and the generator's `duplicate_result` class deliberately violates that, so defect reconciliation is sequenced after the quarantine path exists.
+Defect-mode batches land like any other batch: raw is keyed by `(batch_id, source_row_ordinal)`, so duplicate business keys are preserved faithfully and a re-run still produces zero delta. Staging deduplicates on the business key, and DQA owns defect routing. The whole batch is one transaction — an abort rolls back and writes an `etl.load.aborted` audit row.

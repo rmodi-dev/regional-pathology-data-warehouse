@@ -23,7 +23,7 @@ EXPECTED_RAW_TABLES = {
     "specimen",
     "result",
 }
-RESERVED_COLUMNS = {"raw_row_id", "batch_id"}
+RESERVED_COLUMNS = {"raw_row_id", "batch_id", "source_row_ordinal"}
 
 
 def _script_directory() -> ScriptDirectory:
@@ -52,17 +52,24 @@ def test_migrations_ship_inside_the_package() -> None:
 
 
 def test_revision_graph_is_linear_and_rooted_at_baseline() -> None:
-    # The head is derived, never written as a literal; the graph is one line.
+    # Lineage is derived from the graph, never from a literal revision count (D55).
     directory = _script_directory()
     revisions = list(directory.walk_revisions())
-    assert len(revisions) == 2
-    roots = [revision for revision in revisions if revision.down_revision is None]
+    assert revisions
+    roots = [r for r in revisions if r.down_revision is None]
     assert len(roots) == 1
+    assert roots[0].revision == "0001_baseline"
+    by_id = {r.revision: r for r in revisions}
     head = directory.get_current_head()
     assert head is not None
-    head_revision = directory.get_revision(head)
-    assert head_revision.down_revision == roots[0].revision
-    assert {revision.revision for revision in revisions} == {roots[0].revision, head}
+    chain: list[str] = []
+    cursor: str | None = head
+    while cursor is not None:
+        assert cursor not in chain
+        chain.append(cursor)
+        cursor = cast(str | None, by_id[cursor].down_revision)
+    assert len(chain) == len(revisions)
+    assert chain[-1] == roots[0].revision
 
 
 def test_raw_payload_contract_is_exact_and_reserves_operational_columns() -> None:
