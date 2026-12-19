@@ -49,7 +49,7 @@ Completed successfully
 Done. PASS=95 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=95
 ```
 
-16 models = 8 staging views + 5 tables + 3 incremental (the explicit SCD2 merges on `dim_site`/`dim_test_panel` and the merge-idempotent `fact_result`). 79 tests = 62 schema + 8 singular + 9 unit; 16 + 79 = 95 nodes, all PASS. The raw layer is empty until the generator lands in stage 5, so the star builds empty and the data tests pass vacuously; `dim_date` builds its generated calendar spine (2024-01-01 → 2030-12-31) and its spine/weekday tests pass on real rows. The nine inline fuxtures prove the SCD2 interval closure, bridge version routing and fact join routing without data.
+16 models = 8 staging views + 5 tables + 3 incremental (the explicit SCD2 merges on `dim_site`/`dim_test_panel` and the merge-idempotent `fact_result`). 79 tests = 62 schema + 8 singular + 9 unit; 16 + 79 = 95 nodes, all PASS. The raw layer is empty until the generator lands in stage 5, so the star builds empty and the data tests pass vacuously; `dim_date` builds its generated calendar spine (2024-01-01 → 2030-12-31) and its spine/weekday tests pass on real rows. The nine inline fixtures prove the SCD2 interval closure, bridge version routing and fact join routing without data.
 
 ## Integration suite (VM, real SQL Server)
 
