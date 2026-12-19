@@ -115,7 +115,7 @@ The [evidence ledger](docs/evidence/README.md) indexes every closed stage by com
 
 ## Delivery status
 
-Stages 0–4 are closed with committed evidence: repository hygiene, VM provisioning, the SQL Server connection path, the Alembic baseline, and the dbt star-schema build. Later stages — the synthetic generator, the ETL, DQA, the Power BI suite and the release artifacts — are specified in the plan and are not claimed here until their evidence exists.
+Stages 0–5 are closed with committed evidence: repository hygiene, VM provisioning, the SQL Server connection path, the Alembic baseline, the dbt star-schema build, and the synthetic generator. Later stages — the ETL, DQA, the Power BI suite and the release artifacts — are specified in the plan and are not claimed here until their evidence exists.
 
 | Evidence | What it captures |
 | --- | --- |
@@ -124,6 +124,7 @@ Stages 0–4 are closed with committed evidence: repository hygiene, VM provisio
 | [stage-02-connection.md](docs/evidence/stage-02-connection.md) | Engine identity, the SSH-forward proof and the CI integration gate |
 | [stage-03-migrations.md](docs/evidence/stage-03-migrations.md) | Database creation, derived migration head and the round-trip |
 | [stage-04-dbt.md](docs/evidence/stage-04-dbt.md) | The dbt build gate, observed counts and the defects the gates caught |
+| [stage-05-synthetic.md](docs/evidence/stage-05-synthetic.md) | Determinism, the defect manifest and the cross-version reconciliation |
 
 The authoritative stage table and current position live in [docs/implementation-plan.md](docs/implementation-plan.md).
 

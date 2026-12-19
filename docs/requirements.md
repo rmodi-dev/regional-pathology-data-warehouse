@@ -6,7 +6,7 @@ Each requirement is tagged to the stage that delivers it and the test or artifac
 
 | ID | Requirement | Stage | Verification | Status |
 | --- | --- | --- | --- | --- |
-| FR-01 | Synthetic generator covering at least three sites, seeded and deterministic, with an expected-defects manifest | 5 | Determinism hash test; committed manifest | Pending |
+| FR-01 | Synthetic generator covering at least three sites, seeded and deterministic, with an expected-defects manifest | 5 | Determinism hash test; committed manifest | Met — [stage-05-synthetic.md](evidence/stage-05-synthetic.md); 4 sites, same-seed byte-identical, 50-defect manifest reconciled |
 | FR-02 | Medallion landing raw → staging → core with idempotency at every write boundary | 6 | Double-run zero-delta transcript | Pending |
 | FR-03 | DQA rules tagged to DAMA dimensions with severities; quarantine-not-drop | 7 | Quarantine counts reconcile to the manifest | Pending |
 | FR-04 | Turnaround facts: receipt-to-result, receipt-to-authorise, result-to-report; exception fact | 8 | Known-truth assertions; SQL percentile artifacts | Pending |
