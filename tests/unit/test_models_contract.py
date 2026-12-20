@@ -89,6 +89,18 @@ def test_exception_fact_is_keyed_on_rule_and_source_row() -> None:
     assert _primary_key(FactDqaException) == {"rule_name", "source_relation", "source_row_id"}
 
 
+def test_exception_fact_carries_conformed_dimension_keys() -> None:
+    table = _table(FactDqaException)
+    site = table.columns["site_sk"]
+    date = table.columns["date_sk"]
+    assert isinstance(site.type, sa.CHAR)
+    assert site.nullable is True
+    assert any(fk.target_fullname == "core.dim_site.site_sk" for fk in site.foreign_keys)
+    assert isinstance(date.type, sa.Integer)
+    assert date.nullable is False
+    assert any(fk.target_fullname == "core.dim_date.date_sk" for fk in date.foreign_keys)
+
+
 def test_fact_intervals_are_nullable_integer_minutes() -> None:
     intervals = {
         "receipt_to_result_minutes",

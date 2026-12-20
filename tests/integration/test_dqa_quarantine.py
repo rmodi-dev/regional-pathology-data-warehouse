@@ -238,3 +238,31 @@ def test_clean_path_quarantines_nothing_and_keeps_every_row(clean_warehouse: str
         raw_rows = _scalar(clean_warehouse, f"SELECT COUNT(*) FROM raw.{relation}")
         staged = _scalar(clean_warehouse, f"SELECT COUNT(*) FROM staging.{model}")
         assert staged == raw_rows
+
+
+def test_exception_fact_carries_site_and_detection_date(
+    loaded_warehouse: str, profiles_dir: Path
+) -> None:
+    dqa.run(database=loaded_warehouse)
+    _build(loaded_warehouse, profiles_dir)
+    engine = create_engine(engine_url(loaded_warehouse))
+    try:
+        with engine.connect() as conn:
+            total = int(
+                conn.execute(text("SELECT COUNT(*) FROM core.fact_dqa_exception")).scalar_one()
+            )
+            null_site = int(
+                conn.execute(
+                    text("SELECT COUNT(*) FROM core.fact_dqa_exception WHERE site_sk IS NULL")
+                ).scalar_one()
+            )
+            null_date = int(
+                conn.execute(
+                    text("SELECT COUNT(*) FROM core.fact_dqa_exception WHERE date_sk IS NULL")
+                ).scalar_one()
+            )
+    finally:
+        engine.dispose()
+    assert total == MANIFEST["total_defects"]
+    assert null_date == 0
+    assert null_site == EXPECTED["unknown_site"]

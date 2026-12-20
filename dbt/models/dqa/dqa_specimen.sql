@@ -3,7 +3,7 @@
 -- across that specimen's result lines.
 WITH ranked AS (
     SELECT
-        raw_row_id, batch_id, specimen_id, site_code, specimen_type_code,
+        raw_row_id, batch_id, specimen_id, site_code, specimen_type_code, received_at_utc,
         ROW_NUMBER() OVER (
             PARTITION BY specimen_id ORDER BY batch_id DESC, raw_row_id DESC
         ) AS rn
@@ -15,6 +15,7 @@ SELECT
     specimen_id,
     site_code,
     specimen_type_code,
-    LEN(specimen_type_code) AS specimen_type_code_length
+    LEN(specimen_type_code) AS specimen_type_code_length,
+    TRY_CAST(received_at_utc AS DATETIME2) AS received_at_utc
 FROM ranked
 WHERE rn = 1

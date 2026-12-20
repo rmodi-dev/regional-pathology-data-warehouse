@@ -163,3 +163,5 @@ uv run python scripts/emit_turnaround_percentiles.py
 ```
 
 The script prints per-site median and p90 for each interval at full precision; that table is the contract baseline Stage 9's DAX must match. It reads the warehouse (`rpdw`), never `master`.
+
+The exception fact carries `site_sk` (the site version at the specimen's receipt, NULL when the site cannot resolve) and `date_sk` (the detection date). It is append-only, so a projection change needs a full refresh like any incremental model — but full-refreshing it rebuilds from the current quarantine, resetting its accumulated history. For the single reference batch that is immaterial; for a long-lived deployment, treat exception history as rebuildable from quarantine rather than as an archive.

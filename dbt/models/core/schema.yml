@@ -187,6 +187,21 @@ models:
         data_tests: [not_null]
       - name: specimen_id
         data_tests: [not_null]
+      - name: site_sk
+        description: "Site version at the specimen's receipt; NULL when the site cannot resolve."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_site')
+                field: site_sk
+      - name: date_sk
+        description: "Detection date as yyyymmdd; the calendar spine must cover detection dates."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_sk
 
 unit_tests:
   - name: dim_region_scd1_passthrough
@@ -331,7 +346,7 @@ unit_tests:
       rows:
         - {specimen_id: S-002, test_code: HB, site_sk: site-v2, panel_sk: panel-v2, received_date_sk: 20260401, received_at_utc: "2026-04-01T08:00:00", resulted_at_utc: "2026-04-01T09:00:00", authorised_at_utc: null, reported_at_utc: null}
 
-  - name: exception_fact_passes_quarantine_rows_through
+  - name: exception_fact_resolves_site_at_receipt_and_detection_date
     model: fact_dqa_exception
     overrides:
       macros:
@@ -341,7 +356,15 @@ unit_tests:
         rows:
           - {rule_name: missing_test_code, dama_dimension: completeness, severity: critical, source_relation: result, source_row_id: 11, batch_id: 8, specimen_id: S-001, test_code: null, payload: '{"specimen_id": "S-001"}', detected_at_utc: "2026-07-01T00:00:00"}
           - {rule_name: unknown_site, dama_dimension: consistency, severity: critical, source_relation: specimen, source_row_id: 21, batch_id: 7, specimen_id: S-002, test_code: null, payload: '{"specimen_id": "S-002"}', detected_at_utc: "2026-07-01T00:00:00"}
+      - input: ref('dqa_specimen')
+        rows:
+          - {specimen_id: S-001, site_code: SITE-A, received_at_utc: "2026-02-01T08:00:00"}
+          - {specimen_id: S-002, site_code: SITE-XX, received_at_utc: "2026-04-01T08:00:00"}
+      - input: ref('dim_site')
+        rows:
+          - {site_sk: site-v1, site_code: SITE-A, valid_from: "2026-01-01T00:00:00", valid_to: "2026-03-01T00:00:00"}
+          - {site_sk: site-v2, site_code: SITE-A, valid_from: "2026-03-01T00:00:00", valid_to: null}
     expect:
       rows:
-        - {rule_name: missing_test_code, source_relation: result, source_row_id: 11, specimen_id: S-001}
-        - {rule_name: unknown_site, source_relation: specimen, source_row_id: 21, specimen_id: S-002}
+        - {rule_name: missing_test_code, source_relation: result, source_row_id: 11, specimen_id: S-001, site_sk: site-v1, date_sk: 20260701}
+        - {rule_name: unknown_site, source_relation: specimen, source_row_id: 21, specimen_id: S-002, site_sk: null, date_sk: 20260701}

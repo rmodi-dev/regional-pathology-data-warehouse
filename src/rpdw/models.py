@@ -158,5 +158,7 @@ class FactDqaException(Base):
     batch_id: Mapped[int] = mapped_column(sa.BigInteger)
     specimen_id: Mapped[str] = mapped_column(sa.Unicode(40))
     test_code: Mapped[str | None] = mapped_column(sa.Unicode(40))
+    site_sk: Mapped[str | None] = mapped_column(SK, sa.ForeignKey("core.dim_site.site_sk"))
+    date_sk: Mapped[int] = mapped_column(sa.Integer, sa.ForeignKey("core.dim_date.date_sk"))
     payload: Mapped[str] = mapped_column(sa.UnicodeText)
     detected_at_utc: Mapped[datetime] = mapped_column(sa.DateTime)
