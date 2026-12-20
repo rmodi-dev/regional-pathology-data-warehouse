@@ -1,0 +1,66 @@
+{
+  "comparison_tolerance": 0.000001,
+  "baseline_source": "scripts/emit_turnaround_percentiles.py",
+  "measures": [
+    {
+      "name": "Receipt to Result Median",
+      "kind": "turnaround",
+      "table": "fact_result",
+      "dax": "PERCENTILEX.INC(fact_result, fact_result[receipt_to_result_minutes], 0.5)",
+      "baseline_column": "p50_receipt_to_result"
+    },
+    {
+      "name": "Receipt to Result P90",
+      "kind": "turnaround",
+      "table": "fact_result",
+      "dax": "PERCENTILEX.INC(fact_result, fact_result[receipt_to_result_minutes], 0.9)",
+      "baseline_column": "p90_receipt_to_result"
+    },
+    {
+      "name": "Receipt to Authorise Median",
+      "kind": "turnaround",
+      "table": "fact_result",
+      "dax": "PERCENTILEX.INC(fact_result, fact_result[receipt_to_authorise_minutes], 0.5)",
+      "baseline_column": "p50_receipt_to_authorise"
+    },
+    {
+      "name": "Receipt to Authorise P90",
+      "kind": "turnaround",
+      "table": "fact_result",
+      "dax": "PERCENTILEX.INC(fact_result, fact_result[receipt_to_authorise_minutes], 0.9)",
+      "baseline_column": "p90_receipt_to_authorise"
+    },
+    {
+      "name": "Result to Report Median",
+      "kind": "turnaround",
+      "table": "fact_result",
+      "dax": "PERCENTILEX.INC(fact_result, fact_result[result_to_report_minutes], 0.5)",
+      "baseline_column": "p50_result_to_report"
+    },
+    {
+      "name": "Result to Report P90",
+      "kind": "turnaround",
+      "table": "fact_result",
+      "dax": "PERCENTILEX.INC(fact_result, fact_result[result_to_report_minutes], 0.9)",
+      "baseline_column": "p90_result_to_report"
+    },
+    {
+      "name": "Exception Count",
+      "kind": "exception",
+      "table": "fact_dqa_exception",
+      "dax": "COUNTROWS(fact_dqa_exception)"
+    },
+    {
+      "name": "Result Count",
+      "kind": "exception",
+      "table": "fact_result",
+      "dax": "COUNTROWS(fact_result)"
+    },
+    {
+      "name": "Exception Rate",
+      "kind": "exception",
+      "table": "fact_dqa_exception",
+      "dax": "DIVIDE([Exception Count], [Result Count])"
+    }
+  ]
+}

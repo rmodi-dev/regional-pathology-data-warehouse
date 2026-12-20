@@ -165,3 +165,13 @@ uv run python scripts/emit_turnaround_percentiles.py
 The script prints per-site median and p90 for each interval at full precision; that table is the contract baseline Stage 9's DAX must match. It reads the warehouse (`rpdw`), never `master`.
 
 The exception fact carries `site_sk` (the site version at the specimen's receipt, NULL when the site cannot resolve) and `date_sk` (the detection date). It is append-only, so a projection change needs a full refresh like any incremental model — but full-refreshing it rebuilds from the current quarantine, resetting its accumulated history. For the single reference batch that is immaterial; for a long-lived deployment, treat exception history as rebuildable from quarantine rather than as an archive.
+
+## Stage 9 — Power BI suite (operational reference)
+
+The `.pbip` is authored in Power BI Desktop (Windows-only) over the SSH forward; the step-by-step authoring guidance is private to the operator (D70). The committed artifacts are the DAX registry (`powerbi/measures.json`), the semantic-model and page specification (`powerbi/report-spec.md`), the accessibility policy (`powerbi/accessibility.md`), and the `.pbip` project folder.
+
+- Desktop version at authoring: 2.161.851.0 (Store distribution; auto-updates may move it — the evidence records the version actually used).
+- The forward must be up during authoring and refresh: `ssh -N -L 1433:127.0.0.1:1433 <operator>@<tailnet-name>`; Power BI connects to `127.0.0.1,1433` in Import mode (ADR 0005).
+- Save the `.pbip` to a short repo path (Windows 260-character limit). Desktop uses CRLF — keep Git `autocrlf` handling; any external edits are UTF-8 without BOM.
+- The `.pbip` is committed; the compiled `.pbix` ships only as a Release artifact (ADR 0004). `cache.abf` and `localSettings.json` are gitignored.
+- DAX measures are matched to the stage-8 SQL percentile baseline with an absolute tolerance of 1e-6 (interpolated floats); the comparison and screenshots are committed to `docs/evidence/`.
