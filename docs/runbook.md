@@ -147,3 +147,19 @@ uv run dbt build --project-dir dbt --profiles-dir dbt
 ```
 
 After remediating source data, re-run the same sequence: the row stops failing, leaves quarantine, and returns to staging.
+
+## Stage 8 — turnaround intervals and the percentile baseline
+
+Stage 8 persists three interval columns on `core.fact_result` and adds `core.fact_dqa_exception`. Because `fact_result` is incremental, a projection change does not alter an existing table under the default `on_schema_change`: rebuild the working warehouse with a full refresh whenever a core model's columns change. The star is small and the keys are deterministic, so a full refresh reproduces identical keys with zero drift.
+
+```bash
+cd ~/regional-pathology-data-warehouse
+uv run python -m rpdw.synth --seed 20261218 --specimens 2000 --out data/synthetic --defects
+uv run python -m rpdw.etl --input data/synthetic
+uv run dbt build --full-refresh --project-dir dbt --profiles-dir dbt
+uv run python -c "from rpdw import dqa; print(dqa.run())"
+uv run dbt build --project-dir dbt --profiles-dir dbt
+uv run python scripts/emit_turnaround_percentiles.py
+```
+
+The script prints per-site median and p90 for each interval at full precision; that table is the contract baseline Stage 9's DAX must match. It reads the warehouse (`rpdw`), never `master`.

@@ -115,7 +115,7 @@ The [evidence ledger](docs/evidence/README.md) indexes every closed stage by com
 
 ## Delivery status
 
-Stages 0–5 are closed with committed evidence: repository hygiene, VM provisioning, the SQL Server connection path, the Alembic baseline, the dbt star-schema build, and the synthetic generator. Later stages — the ETL, DQA, the Power BI suite and the release artifacts — are specified in the plan and are not claimed here until their evidence exists.
+Stages 0–8 are closed with committed evidence: repository hygiene, VM provisioning, the SQL Server connection path, the Alembic baseline, the dbt star-schema build, the synthetic generator, the idempotent ETL landing, the DQA quarantine layer, and the turnaround intervals with their exception fact. Later stages — the Power BI suite, the release artifacts, the backup/restore drill, monitoring and packaging — are specified in the plan and are not claimed here until their evidence exists.
 
 | Evidence | What it captures |
 | --- | --- |
@@ -125,6 +125,9 @@ Stages 0–5 are closed with committed evidence: repository hygiene, VM provisio
 | [stage-03-migrations.md](docs/evidence/stage-03-migrations.md) | Database creation, derived migration head and the round-trip |
 | [stage-04-dbt.md](docs/evidence/stage-04-dbt.md) | The dbt build gate, observed counts and the defects the gates caught |
 | [stage-05-synthetic.md](docs/evidence/stage-05-synthetic.md) | Determinism, the defect manifest and the cross-version reconciliation |
+| [stage-06-etl.md](docs/evidence/stage-06-etl.md) | Idempotent landing, attributed audit and the double-run zero-delta gate |
+| [stage-07-dqa.md](docs/evidence/stage-07-dqa.md) | DAMA-tagged rules, quarantine reconciliation, exclusion and remediation |
+| [stage-08-turnaround.md](docs/evidence/stage-08-turnaround.md) | Turnaround intervals, the exception fact and the SQL percentile baseline |
 
 The authoritative stage table and current position live in [docs/implementation-plan.md](docs/implementation-plan.md).
 
