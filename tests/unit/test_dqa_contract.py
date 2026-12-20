@@ -14,16 +14,25 @@ ROOT = Path(__file__).resolve().parents[2]
 DBT = ROOT / "dbt"
 
 
-def test_registry_covers_exactly_the_generator_defect_classes() -> None:
-    assert {rule.name for rule in RULES} == set(synth.DEFECT_COUNTS)
+def test_registry_covers_generator_defect_classes_and_extensions() -> None:
+    # The registry is a superset of the generator's injected defects: it legitimately
+    # checks conditions the generator does not inject (the two extra interval rules).
+    assert set(synth.DEFECT_COUNTS) <= {rule.name for rule in RULES}
+    assert {"negative_receipt_to_authorise", "negative_result_to_report"} <= {
+        rule.name for rule in RULES
+    }
 
 
 def test_every_rule_is_tagged_and_critical() -> None:
     for rule in RULES:
         assert rule.dama_dimension in DAMA_DIMENSIONS
-        assert rule.dama_dimension == synth.DEFECT_DIMENSIONS[rule.name]
+        if rule.name in synth.DEFECT_DIMENSIONS:
+            assert rule.dama_dimension == synth.DEFECT_DIMENSIONS[rule.name]
         assert rule.relation in RELATIONS
         assert rule.predicate
+    for name in ("negative_receipt_to_authorise", "negative_result_to_report"):
+        rule = next(r for r in RULES if r.name == name)
+        assert rule.dama_dimension == "accuracy"
 
 
 def test_rule_names_are_unique() -> None:

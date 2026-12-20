@@ -52,6 +52,20 @@ RULES: tuple[Rule, ...] = (
         "AND resulted_at_utc < received_at_utc",
     ),
     Rule(
+        "negative_receipt_to_authorise",
+        "accuracy",
+        "result",
+        "authorised_at_utc IS NOT NULL AND received_at_utc IS NOT NULL "
+        "AND authorised_at_utc < received_at_utc",
+    ),
+    Rule(
+        "negative_result_to_report",
+        "accuracy",
+        "result",
+        "reported_at_utc IS NOT NULL AND resulted_at_utc IS NOT NULL "
+        "AND reported_at_utc < resulted_at_utc",
+    ),
+    Rule(
         "duplicate_result",
         "uniqueness",
         "result",

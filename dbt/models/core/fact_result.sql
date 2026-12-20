@@ -4,7 +4,8 @@
     unique_key='result_sk',
     merge_update_columns=[
         'site_sk', 'panel_sk', 'test_sk', 'specimen_type_sk', 'received_date_sk',
-        'batch_id', 'received_at_utc', 'resulted_at_utc', 'authorised_at_utc', 'reported_at_utc'
+        'batch_id', 'received_at_utc', 'resulted_at_utc', 'authorised_at_utc', 'reported_at_utc',
+        'receipt_to_result_minutes', 'receipt_to_authorise_minutes', 'result_to_report_minutes'
     ]
 ) }}
 
@@ -24,7 +25,16 @@ SELECT
     s.received_at_utc,
     r.resulted_at_utc,
     r.authorised_at_utc,
-    r.reported_at_utc
+    r.reported_at_utc,
+    CASE WHEN s.received_at_utc IS NOT NULL AND r.resulted_at_utc IS NOT NULL
+         THEN DATEDIFF(MINUTE, s.received_at_utc, r.resulted_at_utc) ELSE NULL END
+        AS receipt_to_result_minutes,
+    CASE WHEN s.received_at_utc IS NOT NULL AND r.authorised_at_utc IS NOT NULL
+         THEN DATEDIFF(MINUTE, s.received_at_utc, r.authorised_at_utc) ELSE NULL END
+        AS receipt_to_authorise_minutes,
+    CASE WHEN r.resulted_at_utc IS NOT NULL AND r.reported_at_utc IS NOT NULL
+         THEN DATEDIFF(MINUTE, r.resulted_at_utc, r.reported_at_utc) ELSE NULL END
+        AS result_to_report_minutes
 FROM {{ ref('stg_specimen') }} AS s
 INNER JOIN {{ ref('stg_result') }} AS r
     ON r.specimen_id = s.specimen_id

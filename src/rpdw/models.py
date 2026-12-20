@@ -139,3 +139,24 @@ class FactResult(Base):
     resulted_at_utc: Mapped[datetime | None] = mapped_column(DATETIME2)
     authorised_at_utc: Mapped[datetime | None] = mapped_column(DATETIME2)
     reported_at_utc: Mapped[datetime | None] = mapped_column(DATETIME2)
+    receipt_to_result_minutes: Mapped[int | None] = mapped_column(sa.Integer)
+    receipt_to_authorise_minutes: Mapped[int | None] = mapped_column(sa.Integer)
+    result_to_report_minutes: Mapped[int | None] = mapped_column(sa.Integer)
+
+
+class FactDqaException(Base):
+    """One row per quarantined source row; first detection survives quarantine refresh."""
+
+    __tablename__ = "fact_dqa_exception"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    rule_name: Mapped[str] = mapped_column(sa.Unicode(80), primary_key=True)
+    source_relation: Mapped[str] = mapped_column(sa.Unicode(40), primary_key=True)
+    source_row_id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True)
+    dama_dimension: Mapped[str] = mapped_column(sa.Unicode(20))
+    severity: Mapped[str] = mapped_column(sa.Unicode(10))
+    batch_id: Mapped[int] = mapped_column(sa.BigInteger)
+    specimen_id: Mapped[str] = mapped_column(sa.Unicode(40))
+    test_code: Mapped[str | None] = mapped_column(sa.Unicode(40))
+    payload: Mapped[str] = mapped_column(sa.UnicodeText)
+    detected_at_utc: Mapped[datetime] = mapped_column(sa.DateTime)

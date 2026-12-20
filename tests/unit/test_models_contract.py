@@ -19,6 +19,7 @@ from rpdw.models import (
     DimSpecimenType,
     DimTest,
     DimTestPanel,
+    FactDqaException,
     FactResult,
 )
 
@@ -31,6 +32,7 @@ EXPECTED_RELATIONS = {
     "bridge_panel_test",
     "dim_date",
     "fact_result",
+    "fact_dqa_exception",
 }
 SCD2_COLUMNS = {"valid_from", "valid_to", "is_current"}
 
@@ -81,6 +83,24 @@ def test_fact_grain_is_declared_unique() -> None:
 
 def test_bridge_has_composite_primary_key() -> None:
     assert _primary_key(BridgePanelTest) == {"panel_sk", "test_sk"}
+
+
+def test_exception_fact_is_keyed_on_rule_and_source_row() -> None:
+    assert _primary_key(FactDqaException) == {"rule_name", "source_relation", "source_row_id"}
+
+
+def test_fact_intervals_are_nullable_integer_minutes() -> None:
+    intervals = {
+        "receipt_to_result_minutes",
+        "receipt_to_authorise_minutes",
+        "result_to_report_minutes",
+    }
+    assert intervals <= _columns(FactResult)
+    table = _table(FactResult)
+    for name in intervals:
+        column = table.columns[name]
+        assert isinstance(column.type, sa.Integer)
+        assert column.nullable is True
 
 
 def _is_date_spine_key(table: sa.Table, column: sa.Column[Any]) -> bool:

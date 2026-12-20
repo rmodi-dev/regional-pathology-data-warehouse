@@ -29,6 +29,9 @@ MANIFEST = json.loads(
 )
 EXPECTED = {entry["class"]: entry["count"] for entry in MANIFEST["classes"]}
 TARGETS = {entry["class"]: entry["targets"] for entry in MANIFEST["classes"]}
+# Registry extensions beyond the generator's injected classes are predicted zero on
+# the reference seed; the gate tests that prediction rather than assuming it.
+EXPECTED_ALL = EXPECTED | {rule.name: 0 for rule in dqa.RULES if rule.name not in EXPECTED}
 
 
 @pytest.fixture(scope="module")
@@ -116,7 +119,7 @@ def _quarantine_counts(database: str) -> dict[str, int]:
 
 def test_quarantine_counts_reconcile_to_the_committed_manifest(loaded_warehouse: str) -> None:
     counts = dqa.run(database=loaded_warehouse)
-    assert counts == EXPECTED
+    assert counts == EXPECTED_ALL
     assert _quarantine_counts(loaded_warehouse) == EXPECTED
     assert sum(counts.values()) == MANIFEST["total_defects"]
 
@@ -196,7 +199,7 @@ def test_remediation_returns_rows_to_staging(loaded_warehouse: str, profiles_dir
                     ),
                     {"code": target["test_code"], "sid": target["specimen_id"]},
                 )
-        assert dqa.run(database=loaded_warehouse) == EXPECTED
+        assert dqa.run(database=loaded_warehouse) == EXPECTED_ALL
         _build(loaded_warehouse, profiles_dir)
     finally:
         engine.dispose()
@@ -229,7 +232,7 @@ def clean_warehouse(profiles_dir: Path, tmp_path_factory: pytest.TempPathFactory
 
 def test_clean_path_quarantines_nothing_and_keeps_every_row(clean_warehouse: str) -> None:
     counts = dqa.run(database=clean_warehouse)
-    assert counts == {rule: 0 for rule in EXPECTED}
+    assert counts == {rule: 0 for rule in EXPECTED_ALL}
     assert _quarantine_counts(clean_warehouse) == {}
     for relation, model in (("result", "stg_result"), ("specimen", "stg_specimen")):
         raw_rows = _scalar(clean_warehouse, f"SELECT COUNT(*) FROM raw.{relation}")

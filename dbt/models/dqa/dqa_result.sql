@@ -18,6 +18,8 @@ SELECT
     s.specimen_type_code,
     TRY_CAST(s.received_at_utc AS DATETIME2)            AS received_at_utc,
     TRY_CAST(r.resulted_at_utc AS DATETIME2)            AS resulted_at_utc,
+    TRY_CAST(r.authorised_at_utc AS DATETIME2)          AS authorised_at_utc,
+    TRY_CAST(r.reported_at_utc AS DATETIME2)            AS reported_at_utc,
     CASE
         WHEN r.resulted_at_utc <> ''
              AND TRY_CAST(r.resulted_at_utc AS DATETIME2) IS NULL

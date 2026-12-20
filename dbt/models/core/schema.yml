@@ -116,7 +116,7 @@ models:
         data_tests: [not_null]
 
   - name: fact_result
-    description: "One row per specimen-test result line; UTC timestamps, durations derived in stage 8."
+    description: "One row per specimen-test result line; UTC timestamps, intervals persisted in minutes."
     columns:
       - name: result_sk
         description: "SHA-256 of specimen_id | test_code."
@@ -168,6 +168,24 @@ models:
                 to: source('raw', 'landing_batch')
                 field: batch_id
       - name: received_at_utc
+        data_tests: [not_null]
+      - name: receipt_to_result_minutes
+        description: "Minutes from receipt to result; NULL if either endpoint is missing."
+      - name: receipt_to_authorise_minutes
+        description: "Minutes from receipt to authorisation; NULL if either endpoint is missing."
+      - name: result_to_report_minutes
+        description: "Minutes from result to report; NULL if either endpoint is missing."
+
+  - name: fact_dqa_exception
+    description: "One row per quarantined source row; first detection survives quarantine refresh."
+    columns:
+      - name: rule_name
+        data_tests: [not_null]
+      - name: source_relation
+        data_tests: [not_null]
+      - name: source_row_id
+        data_tests: [not_null]
+      - name: specimen_id
         data_tests: [not_null]
 
 unit_tests:
@@ -312,3 +330,18 @@ unit_tests:
     expect:
       rows:
         - {specimen_id: S-002, test_code: HB, site_sk: site-v2, panel_sk: panel-v2, received_date_sk: 20260401, received_at_utc: "2026-04-01T08:00:00", resulted_at_utc: "2026-04-01T09:00:00", authorised_at_utc: null, reported_at_utc: null}
+
+  - name: exception_fact_passes_quarantine_rows_through
+    model: fact_dqa_exception
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: source('audit', 'quarantine')
+        rows:
+          - {rule_name: missing_test_code, dama_dimension: completeness, severity: critical, source_relation: result, source_row_id: 11, batch_id: 8, specimen_id: S-001, test_code: null, payload: '{"specimen_id": "S-001"}', detected_at_utc: "2026-07-01T00:00:00"}
+          - {rule_name: unknown_site, dama_dimension: consistency, severity: critical, source_relation: specimen, source_row_id: 21, batch_id: 7, specimen_id: S-002, test_code: null, payload: '{"specimen_id": "S-002"}', detected_at_utc: "2026-07-01T00:00:00"}
+    expect:
+      rows:
+        - {rule_name: missing_test_code, source_relation: result, source_row_id: 11, specimen_id: S-001}
+        - {rule_name: unknown_site, source_relation: specimen, source_row_id: 21, specimen_id: S-002}

@@ -13,6 +13,8 @@ Failing rows are **quarantined, never dropped**. Each failing source row is writ
 | missing_test_code | completeness | critical | result | test_code IS NULL OR test_code = '' |
 | invalid_timestamp | validity | critical | result | resulted_at_unparseable = 1 |
 | negative_turnaround | accuracy | critical | result | resulted_at_utc IS NOT NULL AND received_at_utc IS NOT NULL AND resulted_at_utc < received_at_utc |
+| negative_receipt_to_authorise | accuracy | critical | result | authorised_at_utc IS NOT NULL AND received_at_utc IS NOT NULL AND authorised_at_utc < received_at_utc |
+| negative_result_to_report | accuracy | critical | result | reported_at_utc IS NOT NULL AND resulted_at_utc IS NOT NULL AND reported_at_utc < resulted_at_utc |
 | duplicate_result | uniqueness | critical | result | key_ordinal > 1 |
 | unknown_site | consistency | critical | specimen | site_code NOT IN (SELECT site_code FROM raw.site) |
 | over_length_code | validity | critical | specimen | specimen_type_code_length > 20 |
@@ -25,7 +27,7 @@ Rules run over dbt-owned views in the `staging` schema, built from `raw` **befor
 
 ## Reconciliation
 
-Quarantine counts are reconciled against `docs/evidence/stage-05-expected-defects.json`. Any excess is a finding to investigate, not a number to adjust.
+Quarantine counts are reconciled against `docs/evidence/stage-05-expected-defects.json`. Any excess is a finding to investigate, not a number to adjust. The registry is a superset of the generator's injected classes: the two extra interval rules (`negative_receipt_to_authorise`, `negative_result_to_report`) are predicted to find zero rows on the reference seed, and the integration gate tests that prediction rather than assuming it.
 
 ## Exclusion and reprocess
 
