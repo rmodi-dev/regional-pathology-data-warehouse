@@ -1,0 +1,115 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "7f38e1116cd3a1a4b0e0",
+  "position": {
+    "x": 21.235922940246745,
+    "y": 323.33333333333331,
+    "z": 3000,
+    "height": 360,
+    "width": 383.33333333333331,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_specimen_type"
+                    }
+                  },
+                  "Property": "specimen_type_name"
+                }
+              },
+              "queryRef": "dim_specimen_type.specimen_type_name",
+              "nativeQueryRef": "Specimen Type Name",
+              "active": true,
+              "displayName": "Specimen Type Name"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_result"
+                    }
+                  },
+                  "Property": "Receipt to Result Median"
+                }
+              },
+              "queryRef": "fact_result.Receipt to Result Median",
+              "nativeQueryRef": "Receipt to Result Median"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Median receipt-to-result by specimen type (this panel)'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Matrix: \"\"Median receipt-to-result by specimen type (this panel)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

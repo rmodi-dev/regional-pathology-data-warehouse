@@ -1,0 +1,121 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "ddee57db2482941e1e45",
+  "position": {
+    "x": 904.44444444444446,
+    "y": 103.33333333333333,
+    "z": 5000,
+    "height": 567.77777777777771,
+    "width": 995.55555555555554,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_dqa_exception"
+                    }
+                  },
+                  "Property": "specimen_id"
+                }
+              },
+              "queryRef": "fact_dqa_exception.specimen_id",
+              "nativeQueryRef": "Specimen ID",
+              "displayName": "Specimen ID"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_dqa_exception"
+                    }
+                  },
+                  "Property": "rule_name"
+                }
+              },
+              "queryRef": "fact_dqa_exception.rule_name",
+              "nativeQueryRef": "Rule Name",
+              "displayName": "Rule Name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_dqa_exception"
+                    }
+                  },
+                  "Property": "severity"
+                }
+              },
+              "queryRef": "fact_dqa_exception.severity",
+              "nativeQueryRef": "Severity",
+              "displayName": "Severity"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_dqa_exception"
+                    }
+                  },
+                  "Property": "source_relation"
+                }
+              },
+              "queryRef": "fact_dqa_exception.source_relation",
+              "nativeQueryRef": "Source Relation",
+              "displayName": "Source Relation"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_dqa_exception"
+                    }
+                  },
+                  "Property": "payload"
+                }
+              },
+              "queryRef": "fact_dqa_exception.payload",
+              "nativeQueryRef": "Rayload",
+              "displayName": "Rayload"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Quarantined Records (Click a rule or site above to filter)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

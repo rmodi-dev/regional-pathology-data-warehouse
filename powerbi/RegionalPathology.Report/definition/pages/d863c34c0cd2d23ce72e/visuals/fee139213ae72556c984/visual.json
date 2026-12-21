@@ -1,0 +1,186 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "fee139213ae72556c984",
+  "position": {
+    "x": 430,
+    "y": 106.66666666666666,
+    "z": 2000,
+    "height": 576.66666666666663,
+    "width": 766.66666666666663,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_result"
+                    }
+                  },
+                  "Property": "specimen_id"
+                }
+              },
+              "queryRef": "fact_result.specimen_id",
+              "nativeQueryRef": "Specimen ID",
+              "displayName": "Specimen ID"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_result"
+                    }
+                  },
+                  "Property": "test_code"
+                }
+              },
+              "queryRef": "fact_result.test_code",
+              "nativeQueryRef": "Test Code",
+              "displayName": "Test Code"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_result"
+                        }
+                      },
+                      "Property": "receipt_to_result_minutes"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(fact_result.receipt_to_result_minutes)",
+              "nativeQueryRef": "Receipt to Result (Minutes)",
+              "displayName": "Receipt to Result (Minutes)"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_result"
+                        }
+                      },
+                      "Property": "receipt_to_authorise_minutes"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(fact_result.receipt_to_authorise_minutes)",
+              "nativeQueryRef": "Receipt to Authorise (Minutes)",
+              "displayName": "Receipt to Authorise (Minutes)"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_result"
+                        }
+                      },
+                      "Property": "result_to_report_minutes"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(fact_result.result_to_report_minutes)",
+              "nativeQueryRef": "Result to Report (Minutes)",
+              "displayName": "Result to Report (Minutes)"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Aggregation": {
+                "Expression": {
+                  "Column": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "fact_result"
+                      }
+                    },
+                    "Property": "result_to_report_minutes"
+                  }
+                },
+                "Function": 0
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Result Lines for this Panel'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Table: \"Result lines for this Panel\"'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

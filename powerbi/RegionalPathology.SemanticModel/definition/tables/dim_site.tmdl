@@ -1,0 +1,72 @@
+table dim_site
+	lineageTag: 534ee3bf-4850-4400-8a0b-912a50b0bff3
+
+	column site_sk
+		dataType: string
+		lineageTag: 13b0afe2-6fae-43e3-aea3-60b573d34720
+		summarizeBy: none
+		sourceColumn: site_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column site_code
+		dataType: string
+		lineageTag: 22607a47-b6fb-48d0-9e65-6ca1c5caf869
+		summarizeBy: none
+		sourceColumn: site_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column site_name
+		dataType: string
+		lineageTag: fb59340b-0231-4db9-bf71-d430387d32ff
+		summarizeBy: none
+		sourceColumn: site_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_sk
+		dataType: string
+		lineageTag: 91127fc9-a18f-4073-b359-f88a9e751dfe
+		summarizeBy: none
+		sourceColumn: region_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_from
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d911f3e9-9d4e-45a6-b9d9-21bda8c3760a
+		summarizeBy: none
+		sourceColumn: valid_from
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_to
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 580a1c72-75c9-4b68-88d9-befc790a0994
+		summarizeBy: none
+		sourceColumn: valid_to
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_current
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 1dfd578b-30ef-47da-a86b-7b8c24d493cb
+		summarizeBy: none
+		sourceColumn: is_current
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_site = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("127.0.0.1,1433", "rpdw"),
+				    core_dim_site = Source{[Schema="core",Item="dim_site"]}[Data]
+				in
+				    core_dim_site
+
+	annotation PBI_ResultType = Table

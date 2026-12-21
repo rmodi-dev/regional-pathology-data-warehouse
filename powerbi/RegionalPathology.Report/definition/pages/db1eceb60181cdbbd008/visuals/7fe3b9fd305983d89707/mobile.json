@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainerMobileState/2.11.0/schema.json",
+  "position": {
+    "x": 7,
+    "y": 117,
+    "z": 2,
+    "height": 59,
+    "width": 317
+  },
+  "objects": {
+    "general": [
+      {
+        "properties": {
+          "paragraphs": [
+            {
+              "textRuns": [
+                {
+                  "value": "Site Comparison",
+                  "textStyle": {
+                    "fontWeight": "bold",
+                    "fontSize": "28pt"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

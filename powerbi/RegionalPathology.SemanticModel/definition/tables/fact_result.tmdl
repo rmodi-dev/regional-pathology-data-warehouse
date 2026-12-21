@@ -1,0 +1,182 @@
+table fact_result
+	lineageTag: 49ff91d9-682f-451c-b52e-55c3075ee7f3
+
+	measure 'Receipt to Result Median' = PERCENTILEX.INC(fact_result, fact_result[receipt_to_result_minutes], 0.5)
+		lineageTag: 0df06889-dca1-4e30-a935-de9fcecf6ac0
+
+	measure 'Receipt to Result P90' = PERCENTILEX.INC(fact_result, fact_result[receipt_to_result_minutes], 0.9)
+		lineageTag: 09941b76-64f2-4a0b-8807-0db4a10252a5
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Receipt to Authorise Median' = PERCENTILEX.INC(fact_result, fact_result[receipt_to_authorise_minutes], 0.5)
+		lineageTag: 4f3c10cf-dffc-494c-b55a-c5d0909a3dc3
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Receipt to Authorise P90' = PERCENTILEX.INC(fact_result, fact_result[receipt_to_authorise_minutes], 0.9)
+		lineageTag: 2d67eea5-a5d9-4a64-ae6e-834eece191ec
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Result to Report Median' = PERCENTILEX.INC(fact_result, fact_result[result_to_report_minutes], 0.5)
+		lineageTag: f59f9415-d791-4327-9d42-87bdda3ff7a9
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Result to Report P90' = PERCENTILEX.INC(fact_result, fact_result[result_to_report_minutes], 0.9)
+		lineageTag: e6618580-0fb3-410b-9178-575fabae683d
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Result Count' = COUNTROWS(fact_result)
+		formatString: 0
+		lineageTag: 00b1997d-b12f-43ea-b695-02fa13df7967
+
+	column result_sk
+		dataType: string
+		lineageTag: e45d8cab-b3e5-46f4-9e49-949f686f4cd4
+		summarizeBy: none
+		sourceColumn: result_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column specimen_id
+		dataType: string
+		lineageTag: 1a0e5f04-9a01-4a3c-af02-99005a5e44eb
+		summarizeBy: none
+		sourceColumn: specimen_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column test_code
+		dataType: string
+		lineageTag: e7c99202-b761-4ad8-9e75-f01bc2039554
+		summarizeBy: none
+		sourceColumn: test_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column site_sk
+		dataType: string
+		lineageTag: bddb7590-08a0-44de-80ca-64aa63f92b6b
+		summarizeBy: none
+		sourceColumn: site_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column panel_sk
+		dataType: string
+		lineageTag: e2f69c40-b992-46b8-81fa-ad2ddcad0ee9
+		summarizeBy: none
+		sourceColumn: panel_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column test_sk
+		dataType: string
+		lineageTag: d01e39b0-66e2-46a3-b3f6-20f174dda7fe
+		summarizeBy: none
+		sourceColumn: test_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column specimen_type_sk
+		dataType: string
+		lineageTag: 4e7ec7e5-966a-446e-ba27-39df6a38e4a3
+		summarizeBy: none
+		sourceColumn: specimen_type_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column received_date_sk
+		dataType: int64
+		formatString: 0
+		lineageTag: 159df6db-4c33-40a6-b8a2-e16f6d67025d
+		summarizeBy: sum
+		sourceColumn: received_date_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column batch_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 23524745-f1de-4c19-b92a-cc6a10cce90e
+		summarizeBy: sum
+		sourceColumn: batch_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column received_at_utc
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: c71252f2-d912-46bf-83e6-a2787f7d5790
+		summarizeBy: none
+		sourceColumn: received_at_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	column resulted_at_utc
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 87a86b56-3387-4efb-82eb-64e648d8c69e
+		summarizeBy: none
+		sourceColumn: resulted_at_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	column authorised_at_utc
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d1154c8d-2e88-43d2-b9e9-f2e885232319
+		summarizeBy: none
+		sourceColumn: authorised_at_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	column reported_at_utc
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: a6b26126-8330-4b6e-934f-922fa8c2f3b0
+		summarizeBy: none
+		sourceColumn: reported_at_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	column receipt_to_result_minutes
+		dataType: int64
+		formatString: 0
+		lineageTag: 49c2bd36-1f71-40a6-a077-96088a9ef876
+		summarizeBy: sum
+		sourceColumn: receipt_to_result_minutes
+
+		annotation SummarizationSetBy = Automatic
+
+	column receipt_to_authorise_minutes
+		dataType: int64
+		formatString: 0
+		lineageTag: 3ebf8364-1dc9-4513-83b8-d2d637f17a7c
+		summarizeBy: sum
+		sourceColumn: receipt_to_authorise_minutes
+
+		annotation SummarizationSetBy = Automatic
+
+	column result_to_report_minutes
+		dataType: int64
+		formatString: 0
+		lineageTag: 29c9a964-0e4d-45a6-9a41-d121129fef85
+		summarizeBy: sum
+		sourceColumn: result_to_report_minutes
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_result = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("127.0.0.1,1433", "rpdw"),
+				    core_fact_result = Source{[Schema="core",Item="fact_result"]}[Data]
+				in
+				    core_fact_result
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,45 @@
+table dim_test
+	lineageTag: 3ce8e05b-5052-430c-bdcf-ccc5460a11d3
+
+	column test_sk
+		dataType: string
+		lineageTag: 8e14c574-7114-4291-942f-ef3f6f1962ec
+		summarizeBy: none
+		sourceColumn: test_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column test_code
+		dataType: string
+		lineageTag: 8c138460-a305-40c3-944e-1adb26150519
+		summarizeBy: none
+		sourceColumn: test_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column test_name
+		dataType: string
+		lineageTag: 91635321-9da3-4482-8752-7e0ac9e328e2
+		summarizeBy: none
+		sourceColumn: test_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit
+		dataType: string
+		lineageTag: a2ac3948-4db2-4c21-9b19-af3ec5ef86da
+		summarizeBy: none
+		sourceColumn: unit
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_test = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("127.0.0.1,1433", "rpdw"),
+				    core_dim_test = Source{[Schema="core",Item="dim_test"]}[Data]
+				in
+				    core_dim_test
+
+	annotation PBI_ResultType = Table

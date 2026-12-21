@@ -1,0 +1,13 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.2.0/schema.json",
+  "name": "db1eceb60181cdbbd008",
+  "displayName": "Site Comparison",
+  "displayOption": "ActualSize",
+  "height": 786,
+  "width": 1540,
+  "pageBinding": {
+    "name": "c466afa041380ce39c31",
+    "type": "Default",
+    "parameters": []
+  }
+}

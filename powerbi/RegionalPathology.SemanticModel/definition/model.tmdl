@@ -1,0 +1,25 @@
+model Model
+	culture: en-GB
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-GB
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["dim_region","dim_specimen_type","dim_test","dim_test_panel","dim_date","fact_result","fact_dqa_exception","dim_site"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table dim_region
+ref table dim_specimen_type
+ref table dim_test
+ref table dim_test_panel
+ref table dim_date
+ref table fact_result
+ref table fact_dqa_exception
+ref table dim_site
+
+ref cultureInfo en-GB

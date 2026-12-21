@@ -1,0 +1,86 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.2.0/schema.json",
+  "name": "d863c34c0cd2d23ce72e",
+  "displayName": "Specimen - Panel",
+  "displayOption": "ActualSize",
+  "height": 720,
+  "width": 1220,
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "0294c6df3308b7ed21dd",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_test_panel"
+              }
+            },
+            "Property": "panel_name"
+          }
+        },
+        "type": "Categorical",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "d",
+              "Entity": "dim_test_panel",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "In": {
+                  "Expressions": [
+                    {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Source": "d"
+                          }
+                        },
+                        "Property": "panel_name"
+                      }
+                    }
+                  ],
+                  "Values": [
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'Electrolytes'"
+                        }
+                      }
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "howCreated": "Drillthrough"
+      }
+    ]
+  },
+  "pageBinding": {
+    "name": "36a99335b20cbc239060",
+    "type": "Drillthrough",
+    "parameters": [
+      {
+        "name": "886de47b57b82457ee49",
+        "boundFilter": "0294c6df3308b7ed21dd",
+        "fieldExpr": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_test_panel"
+              }
+            },
+            "Property": "panel_name"
+          }
+        }
+      }
+    ]
+  }
+}

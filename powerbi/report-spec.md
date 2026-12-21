@@ -38,22 +38,20 @@ Create the nine measures from [measures.json](measures.json) in their named tabl
 
 ## Pages
 
+Drillthrough only fires when the **source visual contains the drillthrough field**, so the source page must carry that field. The wiring below reflects the report as built.
+
 ### Overview
 
-A matrix with `dim_site[site_code]` on rows and the six turnaround measures on values, plus a `dim_date` slicer (receipt date) and a card for the overall Receipt to Result Median. A visible text box declares the data is synthetic.
+A matrix with `dim_site[site_code]` on rows and the six turnaround measures on values, a `dim_date` slicer on `calendar_date` (receipt date, Between style), and a card for the overall Receipt to Result Median. A visible text box declares the data is synthetic.
 
 ### Site Comparison
 
-A clustered bar chart of Receipt to Result P90 by `dim_site[site_code]`, a matrix of all six measures by site, and a `dim_region[region_name]` slicer. Conditional formatting is label-backed, never color-only.
+A clustered bar chart of Receipt to Result P90 by `dim_site[site_code]` with data labels on, a matrix of all six measures by site, and a `dim_region[region_name]` dropdown slicer. A **panel table** carries `dim_test_panel[panel_name]` and Receipt to Result Median; this is the drillthrough source, because it is the visual on this page that contains `panel_name`. Conditional formatting is label-backed, never color-only.
 
-### Specimen-Panel drillthrough
+### Specimen-Panel
 
-A matrix of Receipt to Result Median by `dim_specimen_type[specimen_type_name]` and `dim_test_panel[panel_name]`, configured as a drillthrough target on `dim_test_panel[panel_name]`. A detail table of `fact_result` rows (specimen_id, test_code, the interval columns) is the drillthrough landing. Right-click a panel on Site Comparison drills through here.
+The drillthrough target on `dim_test_panel[panel_name]`, with the auto-added back button. A card shows the drilled panel, a matrix shows Receipt to Result Median by `dim_specimen_type[specimen_type_name]`, and a detail table lists `fact_result` rows (specimen_id, test_code, the three interval columns). Right-click a panel in the Site Comparison panel table to arrive here filtered to that panel.
 
 ### DQA Exceptions
 
-A matrix of Exception Count by `fact_dqa_exception[rule_name]` and `[dama_dimension]`, a bar of Exception Count by `dim_site[site_code]`, and the Exception Rate measure. A drillthrough target on `fact_dqa_exception[specimen_id]` lands on a detail table showing rule_name, severity, source_relation and payload, so a reviewer reaches the quarantined record behind any exception.
-
-## Verification
-
-Each turnaround measure is compared to the stage-8 SQL percentile baseline (`docs/evidence/stage-08-turnaround.md`) with the absolute tolerance declared in measures.json. The comparison and the four page screenshots are committed to `docs/evidence/` at stage close.
+A matrix of Exception Count by `fact_dqa_exception[rule_name]` and `[dama_dimension]`, a bar of Exception Count by `dim_site[site_code]` with data labels on, the Exception Rate measure as a card, and a quarantined-records table (specimen_id, rule_name, severity, source_relation, payload). Clicking a rule row or a site bar **cross-filters** the records table, which is how a reviewer reaches the records behind an exception rate; visual interactions are set to Filter, not Highlight. Exceptions whose site cannot resolve appear under a blank site bucket and are surfaced by the rule matrix.

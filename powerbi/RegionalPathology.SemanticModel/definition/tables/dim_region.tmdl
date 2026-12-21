@@ -1,0 +1,37 @@
+table dim_region
+	lineageTag: 7a66afe3-fa4f-45e0-9e33-17ec61ac3c65
+
+	column region_sk
+		dataType: string
+		lineageTag: be03c60b-1ad3-474c-8d7a-e4f9ad73593f
+		summarizeBy: none
+		sourceColumn: region_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_code
+		dataType: string
+		lineageTag: bd3feda2-7abb-4d5d-9a0a-b4eb013557ff
+		summarizeBy: none
+		sourceColumn: region_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_name
+		dataType: string
+		lineageTag: 0ff5550e-3371-4db7-9e3d-eaee0b9bce6b
+		summarizeBy: none
+		sourceColumn: region_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_region = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("127.0.0.1,1433", "rpdw"),
+				    core_dim_region = Source{[Schema="core",Item="dim_region"]}[Data]
+				in
+				    core_dim_region
+
+	annotation PBI_ResultType = Table

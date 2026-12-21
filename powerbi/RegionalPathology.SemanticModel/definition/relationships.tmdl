@@ -1,0 +1,31 @@
+relationship AutoDetected_92413eb5-b813-4ee9-9591-7fb57478ba28
+	fromColumn: dim_site.region_sk
+	toColumn: dim_region.region_sk
+
+relationship AutoDetected_f6c5d061-51d0-42e3-877c-66fad7cb0fc5
+	fromColumn: fact_result.specimen_type_sk
+	toColumn: dim_specimen_type.specimen_type_sk
+
+relationship AutoDetected_f00cc285-d7e3-42f7-91ba-ccc3edb103da
+	fromColumn: fact_result.test_sk
+	toColumn: dim_test.test_sk
+
+relationship AutoDetected_b53792cc-6238-4f50-b8d2-e1b0c1bc83dc
+	fromColumn: fact_result.panel_sk
+	toColumn: dim_test_panel.panel_sk
+
+relationship AutoDetected_4a1191d1-4959-4f21-9489-0c4fd15cb990
+	fromColumn: fact_dqa_exception.date_sk
+	toColumn: dim_date.date_sk
+
+relationship AutoDetected_79191980-f53e-490f-80ee-1eff5446380f
+	fromColumn: fact_result.site_sk
+	toColumn: dim_site.site_sk
+
+relationship AutoDetected_855cd960-52ab-4112-beae-29cf8e80a6f3
+	fromColumn: fact_dqa_exception.site_sk
+	toColumn: dim_site.site_sk
+
+relationship 73144de7-e5d0-4dbf-d55e-9fcca8cfb2de
+	fromColumn: fact_result.received_at_utc
+	toColumn: dim_date.calendar_date

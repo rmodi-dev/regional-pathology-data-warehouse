@@ -1,0 +1,28 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.2.0/schema.json",
+  "name": "a0fe43176d6a2a080b67",
+  "displayName": "DQA Exceptions",
+  "displayOption": "ActualSize",
+  "height": 700,
+  "width": 1920,
+  "pageBinding": {
+    "name": "aad2b148047d4719680a",
+    "type": "Default",
+    "parameters": []
+  },
+  "objects": {
+    "displayArea": [
+      {
+        "properties": {
+          "verticalAlignment": {
+            "expr": {
+              "Literal": {
+                "Value": "'Top'"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

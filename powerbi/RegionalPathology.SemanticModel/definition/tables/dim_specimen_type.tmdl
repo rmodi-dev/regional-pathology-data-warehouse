@@ -1,0 +1,37 @@
+table dim_specimen_type
+	lineageTag: 36c21fa8-2018-4620-9cff-778ba48723c6
+
+	column specimen_type_sk
+		dataType: string
+		lineageTag: b4bba02a-eb9b-4ffd-9d52-a9fa0d543d0f
+		summarizeBy: none
+		sourceColumn: specimen_type_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column specimen_type_code
+		dataType: string
+		lineageTag: a2a8fad3-2311-48a8-8c56-d48c223a4efb
+		summarizeBy: none
+		sourceColumn: specimen_type_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column specimen_type_name
+		dataType: string
+		lineageTag: 325be3df-2f0a-4135-9b6e-732acef36e4d
+		summarizeBy: none
+		sourceColumn: specimen_type_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_specimen_type = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("127.0.0.1,1433", "rpdw"),
+				    core_dim_specimen_type = Source{[Schema="core",Item="dim_specimen_type"]}[Data]
+				in
+				    core_dim_specimen_type
+
+	annotation PBI_ResultType = Table

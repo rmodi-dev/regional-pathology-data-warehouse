@@ -1,0 +1,202 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "f9843ae738e3c02b30d4",
+  "position": {
+    "x": 24.444444444444443,
+    "y": 213.33333333333331,
+    "z": 0,
+    "height": 254.44444444444443,
+    "width": 1083.3333333333333,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_site"
+                    }
+                  },
+                  "Property": "site_code"
+                }
+              },
+              "queryRef": "dim_site.site_code",
+              "nativeQueryRef": "Site Code",
+              "active": true,
+              "displayName": "Site Code"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_result"
+                    }
+                  },
+                  "Property": "Receipt to Result Median"
+                }
+              },
+              "queryRef": "fact_result.\"Receipt to Result Median\"",
+              "nativeQueryRef": "Receipt to Result Median"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_result"
+                    }
+                  },
+                  "Property": "Receipt to Result P90"
+                }
+              },
+              "queryRef": "fact_result.\"Receipt to Result P90\"",
+              "nativeQueryRef": "Receipt to Result P90"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_result"
+                    }
+                  },
+                  "Property": "Receipt to Authorise Median"
+                }
+              },
+              "queryRef": "fact_result.\"Receipt to Authorise Median\"",
+              "nativeQueryRef": "Receipt to Authorise Median"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_result"
+                    }
+                  },
+                  "Property": "Receipt to Authorise P90"
+                }
+              },
+              "queryRef": "fact_result.\"Receipt to Authorise P90\"",
+              "nativeQueryRef": "Receipt to Authorise P90"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_result"
+                    }
+                  },
+                  "Property": "Result to Report Median"
+                }
+              },
+              "queryRef": "fact_result.\"Result to Report Median\"",
+              "nativeQueryRef": "Result to Report Median"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_result"
+                    }
+                  },
+                  "Property": "Result to Report P90"
+                }
+              },
+              "queryRef": "fact_result.\"Result to Report P90\"",
+              "nativeQueryRef": "Result to Report P90"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_site"
+                  }
+                },
+                "Property": "site_code"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Turnaround by Site (Minutes)'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Matrix: \"Median and 90th-percentile turnaround in minutes for each site over the selected receipt-date range\".'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,122 @@
+table fact_dqa_exception
+	lineageTag: b749c803-fc39-4ef4-aeeb-6fbcde76a2d6
+
+	measure 'Exception Count' = COUNTROWS(fact_dqa_exception)
+		formatString: 0
+		lineageTag: 3d5f8a59-f16a-4848-9407-946e10189b99
+
+	measure 'Exception Rate' = DIVIDE([Exception Count], [Result Count])
+		lineageTag: 0eb0423a-e95b-4676-a1f4-7be7f7454bb5
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column rule_name
+		dataType: string
+		lineageTag: a2617957-6392-4e0c-99ed-97869883b663
+		summarizeBy: none
+		sourceColumn: rule_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column dama_dimension
+		dataType: string
+		lineageTag: 8f41a063-1899-41a6-9276-573a43823a45
+		summarizeBy: none
+		sourceColumn: dama_dimension
+
+		annotation SummarizationSetBy = Automatic
+
+	column severity
+		dataType: string
+		lineageTag: c13f5b35-fbe9-40d7-93fd-28a4dc26670b
+		summarizeBy: none
+		sourceColumn: severity
+
+		annotation SummarizationSetBy = Automatic
+
+	column source_relation
+		dataType: string
+		lineageTag: 418c0526-4ccf-461c-9759-dadf38d68513
+		summarizeBy: none
+		sourceColumn: source_relation
+
+		annotation SummarizationSetBy = Automatic
+
+	column source_row_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 5f745f2b-b612-41ac-a5d0-aec316c5ec7b
+		summarizeBy: sum
+		sourceColumn: source_row_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column batch_id
+		dataType: int64
+		formatString: 0
+		lineageTag: a8d65cc5-d86b-4cca-860f-042178e4ef4f
+		summarizeBy: sum
+		sourceColumn: batch_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column specimen_id
+		dataType: string
+		lineageTag: af4f711f-0e50-40ba-a8db-43a6023d22b1
+		summarizeBy: none
+		sourceColumn: specimen_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column test_code
+		dataType: string
+		lineageTag: 4d31c7fd-8819-42d7-b8b0-b6ca12a81f05
+		summarizeBy: none
+		sourceColumn: test_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column site_sk
+		dataType: string
+		lineageTag: 50aac93e-b85f-4c8b-aaf7-c6c78bce2511
+		summarizeBy: none
+		sourceColumn: site_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_sk
+		dataType: int64
+		formatString: 0
+		lineageTag: a3615132-fdf6-457b-a6bf-c4f410a26ec7
+		summarizeBy: none
+		sourceColumn: date_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column payload
+		dataType: string
+		lineageTag: 1e2bd6a3-674d-46ec-a9c6-0208cc7a212d
+		summarizeBy: none
+		sourceColumn: payload
+
+		annotation SummarizationSetBy = Automatic
+
+	column detected_at_utc
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d26916ea-9af3-4965-88e0-35db5f84a6b9
+		summarizeBy: none
+		sourceColumn: detected_at_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_dqa_exception = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("127.0.0.1,1433", "rpdw"),
+				    core_fact_dqa_exception = Source{[Schema="core",Item="fact_dqa_exception"]}[Data]
+				in
+				    core_fact_dqa_exception
+
+	annotation PBI_ResultType = Table

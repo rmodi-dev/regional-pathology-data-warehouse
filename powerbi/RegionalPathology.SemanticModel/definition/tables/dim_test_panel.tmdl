@@ -1,0 +1,64 @@
+table dim_test_panel
+	lineageTag: 3c7337b5-161b-4bed-9aab-f8dbf6e10517
+
+	column panel_sk
+		dataType: string
+		lineageTag: 4d1660f5-588a-4b68-ad0e-9029eeae9c30
+		summarizeBy: none
+		sourceColumn: panel_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column panel_code
+		dataType: string
+		lineageTag: 6ffa68ac-d7ca-4482-9558-cebd1bbada0e
+		summarizeBy: none
+		sourceColumn: panel_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column panel_name
+		dataType: string
+		lineageTag: e3eabd40-97d9-44a1-82d1-e8a04c1a45ed
+		summarizeBy: none
+		sourceColumn: panel_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_from
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 3a5024f2-37e2-4334-9936-70550e870664
+		summarizeBy: none
+		sourceColumn: valid_from
+
+		annotation SummarizationSetBy = Automatic
+
+	column valid_to
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 2eb93f35-d7d2-4058-973c-daab658a206a
+		summarizeBy: none
+		sourceColumn: valid_to
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_current
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: b682a910-1826-4af5-83d1-bcc1cedd7504
+		summarizeBy: none
+		sourceColumn: is_current
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_test_panel = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("127.0.0.1,1433", "rpdw"),
+				    core_dim_test_panel = Source{[Schema="core",Item="dim_test_panel"]}[Data]
+				in
+				    core_dim_test_panel
+
+	annotation PBI_ResultType = Table

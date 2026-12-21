@@ -1,0 +1,79 @@
+table dim_date
+	lineageTag: 76633b69-0f27-45de-8657-defc473fa64d
+	dataCategory: Time
+
+	column date_sk
+		dataType: int64
+		formatString: 0
+		lineageTag: 61500bda-22b4-429e-a126-f67d640e9c73
+		summarizeBy: none
+		sourceColumn: date_sk
+
+		annotation SummarizationSetBy = Automatic
+
+	column calendar_date
+		dataType: dateTime
+		isKey
+		formatString: Long Date
+		lineageTag: ffa6acab-9aa1-4600-8f51-305638f76428
+		summarizeBy: none
+		sourceColumn: calendar_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column calendar_year
+		dataType: int64
+		formatString: 0
+		lineageTag: d0a88d61-d33a-4636-93b6-76b35b12c5de
+		summarizeBy: sum
+		sourceColumn: calendar_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column calendar_month
+		dataType: int64
+		formatString: 0
+		lineageTag: 6cc7f984-e780-421b-b2e5-05274637dba7
+		summarizeBy: sum
+		sourceColumn: calendar_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column calendar_day
+		dataType: int64
+		formatString: 0
+		lineageTag: 176b85f2-04b5-4008-b9ad-7c167dbc6e0c
+		summarizeBy: sum
+		sourceColumn: calendar_day
+
+		annotation SummarizationSetBy = Automatic
+
+	column iso_weekday
+		dataType: int64
+		formatString: 0
+		lineageTag: 6c7aa4ee-a950-4381-9f4e-336cc2a66785
+		summarizeBy: sum
+		sourceColumn: iso_weekday
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_name
+		dataType: string
+		lineageTag: 67df4c31-7b75-4aaa-b46d-c78dcc6d42be
+		summarizeBy: none
+		sourceColumn: month_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database("127.0.0.1,1433", "rpdw"),
+				    core_dim_date = Source{[Schema="core",Item="dim_date"]}[Data]
+				in
+				    core_dim_date
+
+	annotation PBI_ResultType = Table
