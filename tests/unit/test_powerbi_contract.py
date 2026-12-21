@@ -42,6 +42,18 @@ def test_percentile_measures_use_percentilex_inc_with_the_right_column_and_k() -
         assert dax.rstrip().endswith(f", {k})")
 
 
+def test_percentile_measures_exclude_blank_interval_rows() -> None:
+    # SQL PERCENTILE_CONT excludes NULLs; PERCENTILEX.INC includes blanks (D80).
+    # Every turnaround measure filters its own interval column explicitly.
+    for m in _measures():
+        if m["kind"] != "turnaround":
+            continue
+        interval = cast(str, m["baseline_column"])[4:]
+        column = f"fact_result[{interval}_minutes]"
+        dax = " ".join(cast(str, m["dax"]).split())
+        assert f"FILTER(fact_result, NOT ISBLANK({column}))" in dax
+
+
 def test_exception_measures_are_present() -> None:
     names = {cast(str, m["name"]) for m in _measures() if m["kind"] == "exception"}
     assert {"Exception Count", "Result Count", "Exception Rate"} <= names

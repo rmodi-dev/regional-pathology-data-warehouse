@@ -6,42 +6,42 @@
       "name": "Receipt to Result Median",
       "kind": "turnaround",
       "table": "fact_result",
-      "dax": "PERCENTILEX.INC(fact_result, fact_result[receipt_to_result_minutes], 0.5)",
+      "dax": "PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[receipt_to_result_minutes])), fact_result[receipt_to_result_minutes], 0.5)",
       "baseline_column": "p50_receipt_to_result"
     },
     {
       "name": "Receipt to Result P90",
       "kind": "turnaround",
       "table": "fact_result",
-      "dax": "PERCENTILEX.INC(fact_result, fact_result[receipt_to_result_minutes], 0.9)",
+      "dax": "PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[receipt_to_result_minutes])), fact_result[receipt_to_result_minutes], 0.9)",
       "baseline_column": "p90_receipt_to_result"
     },
     {
       "name": "Receipt to Authorise Median",
       "kind": "turnaround",
       "table": "fact_result",
-      "dax": "PERCENTILEX.INC(fact_result, fact_result[receipt_to_authorise_minutes], 0.5)",
+      "dax": "PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[receipt_to_authorise_minutes])), fact_result[receipt_to_authorise_minutes], 0.5)",
       "baseline_column": "p50_receipt_to_authorise"
     },
     {
       "name": "Receipt to Authorise P90",
       "kind": "turnaround",
       "table": "fact_result",
-      "dax": "PERCENTILEX.INC(fact_result, fact_result[receipt_to_authorise_minutes], 0.9)",
+      "dax": "PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[receipt_to_authorise_minutes])), fact_result[receipt_to_authorise_minutes], 0.9)",
       "baseline_column": "p90_receipt_to_authorise"
     },
     {
       "name": "Result to Report Median",
       "kind": "turnaround",
       "table": "fact_result",
-      "dax": "PERCENTILEX.INC(fact_result, fact_result[result_to_report_minutes], 0.5)",
+      "dax": "PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[result_to_report_minutes])), fact_result[result_to_report_minutes], 0.5)",
       "baseline_column": "p50_result_to_report"
     },
     {
       "name": "Result to Report P90",
       "kind": "turnaround",
       "table": "fact_result",
-      "dax": "PERCENTILEX.INC(fact_result, fact_result[result_to_report_minutes], 0.9)",
+      "dax": "PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[result_to_report_minutes])), fact_result[result_to_report_minutes], 0.9)",
       "baseline_column": "p90_result_to_report"
     },
     {
