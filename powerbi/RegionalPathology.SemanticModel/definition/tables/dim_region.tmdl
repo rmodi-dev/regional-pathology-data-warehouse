@@ -35,3 +35,4 @@ table dim_region
 				    core_dim_region
 
 	annotation PBI_ResultType = Table
+

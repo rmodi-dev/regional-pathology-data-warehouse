@@ -43,3 +43,4 @@ table dim_test
 				    core_dim_test
 
 	annotation PBI_ResultType = Table
+

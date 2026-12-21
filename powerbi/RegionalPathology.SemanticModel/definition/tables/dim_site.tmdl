@@ -70,3 +70,4 @@ table dim_site
 				    core_dim_site
 
 	annotation PBI_ResultType = Table
+

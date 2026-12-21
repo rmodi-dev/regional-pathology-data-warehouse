@@ -77,7 +77,7 @@ The filtered form reproduces the SQL baseline exactly at all four sites. Blank a
 | ID | Defect | Cause | Fix status |
 | --- | --- | --- | --- |
 | DOM-1 | Invalid panel/specimen-type pairs (for example Electrolytes on Whole Blood or Urine; FBC on Serum) | The generator draws the specimen type uniformly from the whole vocabulary, independent of panel | **Open.** Constrained by `lab-domain-constraints.md`; fix adds a generator constraint, a contract test and an `invalid_specimen_for_panel` DQA rule, and regenerates the manifest, hashes and percentile baseline |
-| DAX-1 | Four of six percentile measures read lower than the SQL baseline | Confirmed: `PERCENTILEX.INC` includes blank rows while `PERCENTILE_CONT` excludes NULLs | **Open.** Fix wraps the four affected iterators in `FILTER(..., NOT ISBLANK(...))` and re-runs the comparison |
+| DAX-1 | Four of six percentile measures read lower than the SQL baseline | Confirmed: `PERCENTILEX.INC` includes blank rows while `PERCENTILE_CONT` excludes NULLs | **Fixed.** All six measures re-authored with the `FILTER(..., NOT ISBLANK(...))` wrapper; all 24 per-site values now agree with the SQL baseline — see [stage-09-measure-fix.md](stage-09-measure-fix.md) |
 
 ## What this baseline proves, and what it does not
 

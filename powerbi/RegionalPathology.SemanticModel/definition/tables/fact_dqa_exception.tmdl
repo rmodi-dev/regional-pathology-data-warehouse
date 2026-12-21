@@ -120,3 +120,4 @@ table fact_dqa_exception
 				    core_fact_dqa_exception
 
 	annotation PBI_ResultType = Table
+

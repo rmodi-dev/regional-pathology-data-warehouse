@@ -29,3 +29,4 @@ relationship AutoDetected_855cd960-52ab-4112-beae-29cf8e80a6f3
 relationship 73144de7-e5d0-4dbf-d55e-9fcca8cfb2de
 	fromColumn: fact_result.received_at_utc
 	toColumn: dim_date.calendar_date
+

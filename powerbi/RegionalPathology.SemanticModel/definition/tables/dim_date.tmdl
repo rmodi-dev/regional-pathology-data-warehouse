@@ -77,3 +77,4 @@ table dim_date
 				    core_dim_date
 
 	annotation PBI_ResultType = Table
+

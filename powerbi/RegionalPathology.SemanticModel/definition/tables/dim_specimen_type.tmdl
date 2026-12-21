@@ -35,3 +35,4 @@ table dim_specimen_type
 				    core_dim_specimen_type
 
 	annotation PBI_ResultType = Table
+

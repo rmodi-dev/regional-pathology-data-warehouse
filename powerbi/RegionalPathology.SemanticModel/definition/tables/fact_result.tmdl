@@ -1,30 +1,32 @@
 table fact_result
 	lineageTag: 49ff91d9-682f-451c-b52e-55c3075ee7f3
 
-	measure 'Receipt to Result Median' = PERCENTILEX.INC(fact_result, fact_result[receipt_to_result_minutes], 0.5)
+	measure 'Receipt to Result Median' = PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[receipt_to_result_minutes])), fact_result[receipt_to_result_minutes], 0.5)
 		lineageTag: 0df06889-dca1-4e30-a935-de9fcecf6ac0
 
-	measure 'Receipt to Result P90' = PERCENTILEX.INC(fact_result, fact_result[receipt_to_result_minutes], 0.9)
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Receipt to Result P90' = PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[receipt_to_result_minutes])), fact_result[receipt_to_result_minutes], 0.9)
 		lineageTag: 09941b76-64f2-4a0b-8807-0db4a10252a5
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
-	measure 'Receipt to Authorise Median' = PERCENTILEX.INC(fact_result, fact_result[receipt_to_authorise_minutes], 0.5)
+	measure 'Receipt to Authorise Median' = PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[receipt_to_authorise_minutes])), fact_result[receipt_to_authorise_minutes], 0.5)
 		lineageTag: 4f3c10cf-dffc-494c-b55a-c5d0909a3dc3
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
-	measure 'Receipt to Authorise P90' = PERCENTILEX.INC(fact_result, fact_result[receipt_to_authorise_minutes], 0.9)
+	measure 'Receipt to Authorise P90' = PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[receipt_to_authorise_minutes])), fact_result[receipt_to_authorise_minutes], 0.9)
 		lineageTag: 2d67eea5-a5d9-4a64-ae6e-834eece191ec
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
-	measure 'Result to Report Median' = PERCENTILEX.INC(fact_result, fact_result[result_to_report_minutes], 0.5)
+	measure 'Result to Report Median' = PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[result_to_report_minutes])), fact_result[result_to_report_minutes], 0.5)
 		lineageTag: f59f9415-d791-4327-9d42-87bdda3ff7a9
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
-	measure 'Result to Report P90' = PERCENTILEX.INC(fact_result, fact_result[result_to_report_minutes], 0.9)
+	measure 'Result to Report P90' = PERCENTILEX.INC(FILTER(fact_result, NOT ISBLANK(fact_result[result_to_report_minutes])), fact_result[result_to_report_minutes], 0.9)
 		lineageTag: e6618580-0fb3-410b-9178-575fabae683d
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
@@ -180,3 +182,4 @@ table fact_result
 				    core_fact_result
 
 	annotation PBI_ResultType = Table
+
