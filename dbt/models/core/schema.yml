@@ -203,6 +203,35 @@ models:
                 to: ref('dim_date')
                 field: date_sk
 
+  - name: fact_refresh
+    description: "One row per landed batch; the refresh trail behind every core row."
+    columns:
+      - name: batch_id
+        description: "Batch identity from raw.landing_batch."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: source('raw', 'landing_batch')
+                field: batch_id
+      - name: source_name
+        data_tests: [not_null]
+      - name: content_sha256
+        data_tests: [not_null]
+      - name: row_count
+        data_tests: [not_null]
+      - name: loaded_at_utc
+        data_tests: [not_null]
+      - name: load_date_sk
+        description: "Load date as yyyymmdd; the calendar spine must cover load dates."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_sk
+
 unit_tests:
   - name: dim_region_scd1_passthrough
     model: dim_region
@@ -368,3 +397,15 @@ unit_tests:
       rows:
         - {rule_name: missing_test_code, source_relation: result, source_row_id: 11, specimen_id: S-001, site_sk: site-v1, date_sk: 20260701}
         - {rule_name: unknown_site, source_relation: specimen, source_row_id: 21, specimen_id: S-002, site_sk: null, date_sk: 20260701}
+
+  - name: refresh_fact_projects_the_batch_manifest
+    model: fact_refresh
+    given:
+      - input: source('raw', 'landing_batch')
+        rows:
+          - {batch_id: 7, source_name: specimen, row_count: 2000, content_sha256: "abc", loaded_at_utc: "2026-07-01T02:00:00"}
+          - {batch_id: 8, source_name: result, row_count: 6640, content_sha256: "def", loaded_at_utc: "2026-07-01T02:00:05"}
+    expect:
+      rows:
+        - {batch_id: 7, source_name: specimen, row_count: 2000, load_date_sk: 20260701}
+        - {batch_id: 8, source_name: result, row_count: 6640, load_date_sk: 20260701}

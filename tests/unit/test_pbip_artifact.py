@@ -58,15 +58,22 @@ def test_pbip_pointer_names_an_existing_report_folder() -> None:
     assert (_sole("*.SemanticModel") / "definition.pbism").is_file()
 
 
-def test_semantic_model_tables_match_the_star_contract() -> None:
-    # The BI surface imports dimensions and facts, never the bridge. Deriving from
-    # the ORM also catches Desktop's auto-date/time tables if they ever return.
-    expected = {
+def test_semantic_model_tables_match_the_declared_import_inventory() -> None:
+    # The star grows ahead of the report, so the imported subset is the contract.
+    # It must name real dimensions or facts, and it still catches Desktop's
+    # auto-date/time tables because those are never declared.
+    registry = cast(
+        dict[str, object],
+        json.loads((POWERBI / "measures.json").read_text(encoding="utf-8")),
+    )
+    declared = {str(name) for name in cast(list[object], registry["imported_tables"])}
+    star = {
         table.name
         for table in Base.metadata.tables.values()
         if table.name.startswith(("dim_", "fact_"))
     }
-    assert {path.stem for path in _tables().glob("*.tmdl")} == expected
+    assert declared <= star
+    assert {path.stem for path in _tables().glob("*.tmdl")} == declared
 
 
 def test_registry_measures_match_the_committed_model() -> None:

@@ -20,6 +20,7 @@ from rpdw.models import (
     DimTest,
     DimTestPanel,
     FactDqaException,
+    FactRefresh,
     FactResult,
 )
 
@@ -33,6 +34,7 @@ EXPECTED_RELATIONS = {
     "dim_date",
     "fact_result",
     "fact_dqa_exception",
+    "fact_refresh",
 }
 SCD2_COLUMNS = {"valid_from", "valid_to", "is_current"}
 
@@ -99,6 +101,15 @@ def test_exception_fact_carries_conformed_dimension_keys() -> None:
     assert isinstance(date.type, sa.Integer)
     assert date.nullable is False
     assert any(fk.target_fullname == "core.dim_date.date_sk" for fk in date.foreign_keys)
+
+
+def test_refresh_fact_is_keyed_on_batch_and_carries_the_load_date() -> None:
+    assert _primary_key(FactRefresh) == {"batch_id"}
+    table = _table(FactRefresh)
+    load_date = table.columns["load_date_sk"]
+    assert isinstance(load_date.type, sa.Integer)
+    assert load_date.nullable is False
+    assert any(fk.target_fullname == "core.dim_date.date_sk" for fk in load_date.foreign_keys)
 
 
 def test_fact_intervals_are_nullable_integer_minutes() -> None:

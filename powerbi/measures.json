@@ -1,6 +1,16 @@
 {
   "comparison_tolerance": 0.000001,
   "baseline_source": "scripts/emit_turnaround_percentiles.py",
+  "imported_tables": [
+    "dim_date",
+    "dim_region",
+    "dim_site",
+    "dim_specimen_type",
+    "dim_test",
+    "dim_test_panel",
+    "fact_dqa_exception",
+    "fact_result"
+  ],
   "measures": [
     {
       "name": "Receipt to Result Median",

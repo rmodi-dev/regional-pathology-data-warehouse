@@ -162,3 +162,17 @@ class FactDqaException(Base):
     date_sk: Mapped[int] = mapped_column(sa.Integer, sa.ForeignKey("core.dim_date.date_sk"))
     payload: Mapped[str] = mapped_column(sa.UnicodeText)
     detected_at_utc: Mapped[datetime] = mapped_column(sa.DateTime)
+
+
+class FactRefresh(Base):
+    """One row per landed batch: the refresh trail behind every core row."""
+
+    __tablename__ = "fact_refresh"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    batch_id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True)
+    source_name: Mapped[str] = mapped_column(sa.Unicode(200))
+    content_sha256: Mapped[str] = mapped_column(sa.CHAR(64))
+    row_count: Mapped[int] = mapped_column(sa.Integer)
+    loaded_at_utc: Mapped[datetime] = mapped_column(DATETIME2)
+    load_date_sk: Mapped[int] = mapped_column(sa.Integer, sa.ForeignKey("core.dim_date.date_sk"))
