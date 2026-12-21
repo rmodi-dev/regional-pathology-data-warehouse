@@ -4,10 +4,15 @@ Run before and after every gate. The pre-commit hooks fail a commit on violation
 this script is the fixer that keeps the tree clean beforehand. It preserves each
 file's dominant line ending so CRLF checkouts on Windows are not churned, and it
 never re-wraps prose: Markdown line flow belongs to the reader's window.
+
+The generated Power BI project tree is skipped: Desktop owns the formatting of its
+own artifact, and re-normalizing it on every save would bury real report changes in
+whitespace churn (D82). The pre-commit text fixers exclude the same tree.
 """
 
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -27,6 +32,7 @@ SKIP_SUFFIXES = {
     ".zip",
 }
 SKIP_PREFIXES = ("infra/seed/", "infra/logs/")
+GENERATED_PBIP = re.compile(r"^powerbi/.*(\.pbip$|\.Report/|\.SemanticModel/)")
 
 
 def tracked_files() -> list[str]:
@@ -48,6 +54,8 @@ def main() -> None:
     changed: list[str] = []
     for name in tracked_files():
         if name.startswith(SKIP_PREFIXES) or Path(name).suffix.lower() in SKIP_SUFFIXES:
+            continue
+        if GENERATED_PBIP.search(name):
             continue
         path = Path(name)
         if not path.is_file():

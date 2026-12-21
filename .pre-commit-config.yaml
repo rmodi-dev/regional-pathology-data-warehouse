@@ -2,8 +2,12 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
+      # Desktop owns the formatting of its generated .pbip artifact; re-fixing its
+      # EOF on every save would bury real report changes in whitespace churn (D82).
       - id: end-of-file-fixer
+        exclude: ^powerbi/.*(\.pbip$|\.Report/|\.SemanticModel/)
       - id: trailing-whitespace
+        exclude: ^powerbi/.*(\.pbip$|\.Report/|\.SemanticModel/)
       - id: check-yaml
       - id: check-toml
       - id: check-merge-conflict
