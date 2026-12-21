@@ -19,6 +19,7 @@ from rpdw.models import (
     DimSpecimenType,
     DimTest,
     DimTestPanel,
+    FactAuditEvent,
     FactDqaException,
     FactRefresh,
     FactResult,
@@ -35,6 +36,7 @@ EXPECTED_RELATIONS = {
     "fact_result",
     "fact_dqa_exception",
     "fact_refresh",
+    "fact_audit_event",
 }
 SCD2_COLUMNS = {"valid_from", "valid_to", "is_current"}
 
@@ -110,6 +112,18 @@ def test_refresh_fact_is_keyed_on_batch_and_carries_the_load_date() -> None:
     assert isinstance(load_date.type, sa.Integer)
     assert load_date.nullable is False
     assert any(fk.target_fullname == "core.dim_date.date_sk" for fk in load_date.foreign_keys)
+
+
+def test_audit_event_fact_is_keyed_on_event_and_keeps_the_address_nullable() -> None:
+    assert _primary_key(FactAuditEvent) == {"event_id"}
+    table = _table(FactAuditEvent)
+    event_date = table.columns["event_date_sk"]
+    assert isinstance(event_date.type, sa.Integer)
+    assert event_date.nullable is False
+    assert any(fk.target_fullname == "core.dim_date.date_sk" for fk in event_date.foreign_keys)
+    # D9's null-for-non-run contract must survive the projection into core.
+    assert table.columns["client_address"].nullable is True
+    assert table.columns["detail"].nullable is True
 
 
 def test_fact_intervals_are_nullable_integer_minutes() -> None:

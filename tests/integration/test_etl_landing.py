@@ -2,7 +2,8 @@
 
 The scratch database is Alembic-upgraded and the generator produces a clean batch.
 Audit rows are compared by id, never by timestamp (test-strategy). audit.event is
-append-only by design and is excluded from the zero-delta comparison.
+append-only by design, and so is its core projection: both are excluded from the
+zero-delta snapshot and asserted to grow in step instead (D51, D87).
 """
 
 from __future__ import annotations
@@ -33,6 +34,9 @@ DBT = ROOT / "dbt"
 MIGRATIONS = Path(rpdw.migrations.__file__).resolve().parent
 RAW_TABLES = set(synth.OUTPUT_COLUMNS)
 CORE_TABLES = {table.name for table in Base.metadata.tables.values()}
+# Append-only core projections grow by design, so they leave the zero-delta snapshot
+# and are asserted to grow exactly in step with their source instead (D87).
+APPEND_ONLY_CORE = {"fact_audit_event"}
 
 
 @pytest.fixture(scope="module")
@@ -95,7 +99,7 @@ def _build(database: str, profiles: Path) -> None:
 def _state(database: str) -> dict[str, tuple[int, object]]:
     targets = [("raw", "landing_batch")]
     targets += [("raw", table) for table in sorted(RAW_TABLES)]
-    targets += [("core", table) for table in sorted(CORE_TABLES)]
+    targets += [("core", table) for table in sorted(CORE_TABLES - APPEND_ONLY_CORE)]
     engine = create_engine(engine_url(database))
     try:
         state: dict[str, tuple[int, object]] = {}
@@ -113,11 +117,15 @@ def _state(database: str) -> dict[str, tuple[int, object]]:
         engine.dispose()
 
 
-def _audit_count(database: str) -> int:
+def _audit_counts(database: str) -> tuple[int, int]:
     engine = create_engine(engine_url(database))
     try:
         with engine.connect() as conn:
-            return int(conn.execute(text("SELECT COUNT(*) FROM audit.event")).scalar_one())
+            source = int(conn.execute(text("SELECT COUNT(*) FROM audit.event")).scalar_one())
+            projected = int(
+                conn.execute(text("SELECT COUNT(*) FROM core.fact_audit_event")).scalar_one()
+            )
+        return source, projected
     finally:
         engine.dispose()
 
@@ -153,14 +161,20 @@ def test_load_lands_batches_payload_and_attributed_audit(
 def test_double_run_is_zero_delta(
     scratch_database: str, clean_batch: Path, profiles_dir: Path
 ) -> None:
+    assert APPEND_ONLY_CORE <= CORE_TABLES
     _build(scratch_database, profiles_dir)
     before = _state(scratch_database)
-    audit_before = _audit_count(scratch_database)
+    audit_before, projected_before = _audit_counts(scratch_database)
+    assert projected_before == audit_before
     etl.load(clean_batch, database=scratch_database)
     _build(scratch_database, profiles_dir)
     assert _state(scratch_database) == before
-    # audit is append-only: it grows by exactly one row per landed table, by design
-    assert _audit_count(scratch_database) == audit_before + len(RAW_TABLES)
+    # The audit trail is append-only: it grows by exactly one row per landed table,
+    # and its core projection grows in step rather than being silently ignored.
+    audit_after, projected_after = _audit_counts(scratch_database)
+    assert audit_after == audit_before + len(RAW_TABLES)
+    assert projected_after == projected_before + len(RAW_TABLES)
+    assert projected_after == audit_after
 
 
 def test_audit_outside_run_is_null_in_the_database(scratch_database: str) -> None:

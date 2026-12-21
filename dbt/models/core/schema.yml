@@ -232,6 +232,29 @@ models:
                 to: ref('dim_date')
                 field: date_sk
 
+  - name: fact_audit_event
+    description: "One row per audit event; append-only, so it grows as the pipeline runs."
+    columns:
+      - name: event_id
+        description: "Audit event identity from audit.event."
+        data_tests: [unique, not_null]
+      - name: occurred_at_utc
+        data_tests: [not_null]
+      - name: account
+        data_tests: [not_null]
+      - name: action
+        data_tests: [not_null]
+      - name: client_address
+        description: "NULL outside a run; the D9 null-for-non-run contract survives the projection."
+      - name: event_date_sk
+        description: "Event date as yyyymmdd; the calendar spine must cover event dates."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_sk
+
 unit_tests:
   - name: dim_region_scd1_passthrough
     model: dim_region
@@ -409,3 +432,18 @@ unit_tests:
       rows:
         - {batch_id: 7, source_name: specimen, row_count: 2000, load_date_sk: 20260701}
         - {batch_id: 8, source_name: result, row_count: 6640, load_date_sk: 20260701}
+
+  - name: audit_event_fact_projects_the_audit_trail
+    model: fact_audit_event
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: source('audit', 'event')
+        rows:
+          - {event_id: 1, occurred_at_utc: "2026-07-01T02:00:00", account: sa, action: etl.load, client_address: "127.0.0.1", detail: "batch 7 specimen: 2000 rows"}
+          - {event_id: 2, occurred_at_utc: "2026-07-01T02:00:01", account: sa, action: etl.load.aborted, client_address: null, detail: null}
+    expect:
+      rows:
+        - {event_id: 1, action: etl.load, client_address: "127.0.0.1", event_date_sk: 20260701}
+        - {event_id: 2, action: etl.load.aborted, client_address: null, event_date_sk: 20260701}

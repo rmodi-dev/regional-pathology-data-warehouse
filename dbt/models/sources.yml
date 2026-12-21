@@ -34,7 +34,10 @@ sources:
     schema: audit
     description: >
       Alembic-owned audit relations (D7). dbt reads quarantine to exclude failing
-      source rows from staging; it never writes here.
+      source rows from staging, and event to project the audit trail into core.
+      It never writes here.
     tables:
       - name: quarantine
         description: One row per (rule, source relation, source row) with the failing payload.
+      - name: event
+        description: Append-only audit trail; account, action, client address, detail, UTC timestamp.

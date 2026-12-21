@@ -176,3 +176,18 @@ class FactRefresh(Base):
     row_count: Mapped[int] = mapped_column(sa.Integer)
     loaded_at_utc: Mapped[datetime] = mapped_column(DATETIME2)
     load_date_sk: Mapped[int] = mapped_column(sa.Integer, sa.ForeignKey("core.dim_date.date_sk"))
+
+
+class FactAuditEvent(Base):
+    """One row per audit event; append-only, so it grows as the pipeline runs."""
+
+    __tablename__ = "fact_audit_event"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    event_id: Mapped[int] = mapped_column(sa.BigInteger, primary_key=True)
+    occurred_at_utc: Mapped[datetime] = mapped_column(DATETIME2)
+    account: Mapped[str] = mapped_column(sa.Unicode(128))
+    action: Mapped[str] = mapped_column(sa.Unicode(128))
+    client_address: Mapped[str | None] = mapped_column(sa.Unicode(64))
+    detail: Mapped[str | None] = mapped_column(sa.Unicode(1000))
+    event_date_sk: Mapped[int] = mapped_column(sa.Integer, sa.ForeignKey("core.dim_date.date_sk"))
