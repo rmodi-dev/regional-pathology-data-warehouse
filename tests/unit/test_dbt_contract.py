@@ -235,6 +235,21 @@ def test_sla_targets_cover_every_panel_and_interval() -> None:
     assert all(row[2] > 0 for row in rows)
 
 
+def test_every_artifact_generator_is_registered() -> None:
+    # A generator owns rendered dbt artifacts. An evidence emitter queries the
+    # warehouse instead, so it must not be swept into a secret-free regeneration.
+    # The property is structural, and anchored so a docstring example cannot trip it.
+    declared = cast(tuple[str, ...], getattr(_script("regenerate"), "GENERATORS"))
+    found: set[str] = set()
+    for path in (ROOT / "scripts").glob("*.py"):
+        source = path.read_text(encoding="utf-8")
+        if re.search(r"^def render_sql\(", source, re.M) and re.search(
+            r"^def render_fixture\(", source, re.M
+        ):
+            found.add(path.stem)
+    assert set(declared) == found
+
+
 def test_fact_declares_relationships_and_the_grain_singular_test_exists() -> None:
     fact = next(model for model in _core_models() if model["name"] == "fact_result")
     columns = fact["columns"]
