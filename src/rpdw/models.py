@@ -205,3 +205,14 @@ class DimDataDictionary(Base):
     ordinal_position: Mapped[int] = mapped_column(sa.Integer)
     data_type: Mapped[str] = mapped_column(sa.Unicode(64))
     is_nullable: Mapped[bool] = mapped_column(sa.Boolean)
+
+
+class DimSlaTarget(Base):
+    """Declared synthetic turnaround target per panel and interval; generated."""
+
+    __tablename__ = "dim_sla_target"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    panel_code: Mapped[str] = mapped_column(sa.Unicode(20), primary_key=True)
+    interval_name: Mapped[str] = mapped_column(sa.Unicode(40), primary_key=True)
+    target_minutes: Mapped[int] = mapped_column(sa.Integer)

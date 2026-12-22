@@ -32,6 +32,9 @@ unit_tests:
         - {relation_name: dim_site, column_name: valid_from, ordinal_position: 5, data_type: "DATETIME2", is_nullable: 0}
         - {relation_name: dim_site, column_name: valid_to, ordinal_position: 6, data_type: "DATETIME2", is_nullable: 1}
         - {relation_name: dim_site, column_name: is_current, ordinal_position: 7, data_type: "BIT", is_nullable: 0}
+        - {relation_name: dim_sla_target, column_name: panel_code, ordinal_position: 1, data_type: "NVARCHAR(20)", is_nullable: 0}
+        - {relation_name: dim_sla_target, column_name: interval_name, ordinal_position: 2, data_type: "NVARCHAR(40)", is_nullable: 0}
+        - {relation_name: dim_sla_target, column_name: target_minutes, ordinal_position: 3, data_type: "INTEGER", is_nullable: 0}
         - {relation_name: dim_specimen_type, column_name: specimen_type_sk, ordinal_position: 1, data_type: "CHAR(64)", is_nullable: 0}
         - {relation_name: dim_specimen_type, column_name: specimen_type_code, ordinal_position: 2, data_type: "NVARCHAR(20)", is_nullable: 0}
         - {relation_name: dim_specimen_type, column_name: specimen_type_name, ordinal_position: 3, data_type: "NVARCHAR(80)", is_nullable: 0}

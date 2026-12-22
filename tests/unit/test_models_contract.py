@@ -17,6 +17,7 @@ from rpdw.models import (
     DimDataDictionary,
     DimDate,
     DimSite,
+    DimSlaTarget,
     DimSpecimenType,
     DimTest,
     DimTestPanel,
@@ -39,6 +40,7 @@ EXPECTED_RELATIONS = {
     "fact_refresh",
     "fact_audit_event",
     "dim_data_dictionary",
+    "dim_sla_target",
 }
 SCD2_COLUMNS = {"valid_from", "valid_to", "is_current"}
 
@@ -130,6 +132,13 @@ def test_audit_event_fact_is_keyed_on_event_and_keeps_the_address_nullable() -> 
 
 def test_data_dictionary_is_keyed_on_relation_and_column() -> None:
     assert _primary_key(DimDataDictionary) == {"relation_name", "column_name"}
+
+
+def test_sla_target_is_keyed_on_panel_and_interval() -> None:
+    assert _primary_key(DimSlaTarget) == {"panel_code", "interval_name"}
+    table = _table(DimSlaTarget)
+    assert isinstance(table.columns["target_minutes"].type, sa.Integer)
+    assert table.columns["target_minutes"].nullable is False
 
 
 def test_fact_intervals_are_nullable_integer_minutes() -> None:

@@ -272,6 +272,19 @@ models:
       - name: is_nullable
         data_tests: [not_null]
 
+  - name: dim_sla_target
+    description: "Declared synthetic turnaround targets per panel and interval; generated."
+    columns:
+      - name: panel_code
+        description: "Panel entity code, not the SCD2 version (ADR 0008)."
+        data_tests: [not_null]
+      - name: interval_name
+        description: "Interval stem; the fact column is this name plus _minutes."
+        data_tests: [not_null]
+      - name: target_minutes
+        description: "Synthetic ceiling in minutes; not a real service-level agreement."
+        data_tests: [not_null]
+
 unit_tests:
   - name: dim_region_scd1_passthrough
     model: dim_region

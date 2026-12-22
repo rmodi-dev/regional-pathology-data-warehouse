@@ -14,6 +14,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 
 import rpdw.migrations
+from rpdw import synth
 from rpdw.models import Base
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,9 +67,9 @@ def _core_models() -> list[dict[str, object]]:
     return [cast(dict[str, object], model) for model in cast(list[object], models)]
 
 
-def _dictionary_generator() -> ModuleType:
-    path = ROOT / "scripts" / "emit_data_dictionary.py"
-    spec = importlib.util.spec_from_file_location("rpdw_emit_dictionary", path)
+def _script(name: str) -> ModuleType:
+    path = ROOT / "scripts" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"rpdw_{name}", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -189,7 +190,7 @@ def test_every_core_model_has_an_inline_unit_test() -> None:
 
 
 def test_generated_dictionary_artifacts_match_their_generator() -> None:
-    generator = _dictionary_generator()
+    generator = _script("emit_data_dictionary")
     render_sql = cast(Callable[[], str], getattr(generator, "render_sql"))
     render_fixture = cast(Callable[[], str], getattr(generator, "render_fixture"))
     core = DBT / "models" / "core"
@@ -198,7 +199,7 @@ def test_generated_dictionary_artifacts_match_their_generator() -> None:
 
 
 def test_dictionary_rows_cover_every_mapped_column() -> None:
-    generator = _dictionary_generator()
+    generator = _script("emit_data_dictionary")
     rows = cast(
         Callable[[], list[tuple[str, str, str, int, str, int]]],
         getattr(generator, "dictionary_rows"),
@@ -208,6 +209,30 @@ def test_dictionary_rows_cover_every_mapped_column() -> None:
         for table in Base.metadata.tables.values()
         for column in table.columns
     }
+
+
+def test_generated_sla_artifacts_match_their_generator() -> None:
+    generator = _script("emit_sla_targets")
+    render_sql = cast(Callable[[], str], getattr(generator, "render_sql"))
+    render_fixture = cast(Callable[[], str], getattr(generator, "render_fixture"))
+    core = DBT / "models" / "core"
+    assert (core / "dim_sla_target.sql").read_text(encoding="utf-8") == render_sql()
+    assert (core / "sla_target_unit_test.yml").read_text(encoding="utf-8") == render_fixture()
+
+
+def test_sla_targets_cover_every_panel_and_interval() -> None:
+    generator = _script("emit_sla_targets")
+    rows = cast(Callable[[], list[tuple[str, str, int]]], getattr(generator, "target_rows"))()
+    panels = {panel.panel_code for panel in synth.PANEL_VERSIONS}
+    intervals = {
+        column.name.removesuffix("_minutes")
+        for column in Base.metadata.tables["core.fact_result"].columns
+        if column.name.endswith("_minutes")
+    }
+    assert {(row[0], row[1]) for row in rows} == {
+        (panel, interval) for panel in panels for interval in intervals
+    }
+    assert all(row[2] > 0 for row in rows)
 
 
 def test_fact_declares_relationships_and_the_grain_singular_test_exists() -> None:
