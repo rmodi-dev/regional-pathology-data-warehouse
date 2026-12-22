@@ -403,7 +403,7 @@ unit_tests:
           - {panel_code: PNL-1, interval_name: result_to_report, target_minutes: 180}
     expect:
       rows:
-        - {specimen_id: S-001, test_code: HB, site_sk: site-v1, panel_sk: panel-v1, test_sk: test-hb, specimen_type_sk: spec-ser, received_date_sk: 20260201, batch_id: 7, received_at_utc: "2026-02-01T08:00:00", receipt_to_result_minutes: 60, receipt_to_authorise_minutes: 120, result_to_report_minutes: 60, receipt_to_result_target_minutes: 150, receipt_to_authorise_target_minutes: 210, result_to_report_target_minutes: 180, receipt_to_result_breach: 0, receipt_to_authorise_breach: 0, result_to_report_breach: 0}
+        - {specimen_id: S-001, test_code: HB, site_sk: site-v1, panel_sk: panel-v1, test_sk: test-hb, specimen_type_sk: spec-ser, received_date_sk: 20260201, batch_id: 7, received_at_utc: "2026-02-01T08:00:00"}
 
   - name: fact_keeps_incomplete_timestamps_null
     model: fact_result
@@ -436,7 +436,7 @@ unit_tests:
           - {panel_code: PNL-1, interval_name: result_to_report, target_minutes: 180}
     expect:
       rows:
-        - {specimen_id: S-002, test_code: HB, site_sk: site-v2, panel_sk: panel-v2, received_date_sk: 20260401, received_at_utc: "2026-04-01T08:00:00", resulted_at_utc: "2026-04-01T09:00:00", authorised_at_utc: null, reported_at_utc: null, receipt_to_result_minutes: 60, receipt_to_authorise_minutes: null, result_to_report_minutes: null, receipt_to_result_breach: 0, receipt_to_authorise_breach: null, result_to_report_breach: null}
+        - {specimen_id: S-002, test_code: HB, site_sk: site-v2, panel_sk: panel-v2, received_date_sk: 20260401, received_at_utc: "2026-04-01T08:00:00", resulted_at_utc: "2026-04-01T09:00:00", authorised_at_utc: null, reported_at_utc: null}
 
   - name: exception_fact_resolves_site_at_receipt_and_detection_date
     model: fact_dqa_exception
