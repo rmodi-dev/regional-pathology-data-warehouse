@@ -35,6 +35,16 @@ MIGRATIONS = Path(rpdw.migrations.__file__).resolve().parent
 CORE_TABLES = {table.name for table in Base.metadata.tables.values()}
 
 
+def _declared(folder: str, key: str) -> list[dict[str, object]]:
+    # dbt discovers properties from every YAML file in a model folder, not only
+    # schema.yml, so an expectation must span the same set the tool reads (D89).
+    entries: list[dict[str, object]] = []
+    for path in sorted((DBT / "models" / folder).glob("*.yml")):
+        loaded = cast(dict[str, object], yaml.safe_load(path.read_text(encoding="utf-8")))
+        entries.extend(cast(list[dict[str, object]], loaded.get(key, [])))
+    return entries
+
+
 @pytest.fixture(scope="module")
 def scratch_database() -> Iterator[str]:
     name = f"rpdw_dbt_{uuid.uuid4().hex[:8]}"
@@ -139,8 +149,7 @@ def test_dbt_build_creates_the_star(scratch_database: str, profiles_dir: Path) -
     assert results
     assert all(entry["status"] in {"pass", "success"} for entry in results)
 
-    schema = yaml.safe_load((DBT / "models" / "core" / "schema.yml").read_text(encoding="utf-8"))
-    declared_unit_tests = len(cast(list[object], schema["unit_tests"]))
+    declared_unit_tests = len(_declared("core", "unit_tests"))
     executed_unit_tests = sum(
         1 for entry in results if str(entry["unique_id"]).startswith("unit_test.")
     )
@@ -148,17 +157,12 @@ def test_dbt_build_creates_the_star(scratch_database: str, profiles_dir: Path) -
 
     tables, views = _relations(scratch_database)
     assert tables == CORE_TABLES
-    # Both model folders materialise into the staging schema (+schema: staging), so
-    # the expected view set is derived from every declaration that targets it.
+    # Both model folders materialise into the staging schema (+schema: staging), and
+    # each may carry more than one properties file, so the expectation spans every
+    # declaration in both folders rather than one schema.yml each.
     expected_views: set[str] = set()
     for folder in ("staging", "dqa"):
-        declared = yaml.safe_load(
-            (DBT / "models" / folder / "schema.yml").read_text(encoding="utf-8")
-        )
-        expected_views |= {
-            str(cast(dict[str, object], model)["name"])
-            for model in cast(list[object], declared["models"])
-        }
+        expected_views |= {str(model["name"]) for model in _declared(folder, "models")}
     assert views == expected_views
 
 
