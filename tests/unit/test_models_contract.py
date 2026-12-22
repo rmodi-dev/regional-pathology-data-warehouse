@@ -155,6 +155,18 @@ def test_fact_intervals_are_nullable_integer_minutes() -> None:
         assert column.nullable is True
 
 
+def test_fact_targets_are_required_and_breaches_follow_their_interval() -> None:
+    table = _table(FactResult)
+    stems = ("receipt_to_result", "receipt_to_authorise", "result_to_report")
+    for stem in stems:
+        target = table.columns[f"{stem}_target_minutes"]
+        assert isinstance(target.type, sa.Integer)
+        assert target.nullable is False
+        breach = table.columns[f"{stem}_breach"]
+        assert isinstance(breach.type, sa.Integer)
+        assert breach.nullable is True
+
+
 def _is_date_spine_key(table: sa.Table, column: sa.Column[Any]) -> bool:
     if table.name == "dim_date" and column.name == "date_sk":
         return True

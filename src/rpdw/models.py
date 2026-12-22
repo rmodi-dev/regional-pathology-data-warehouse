@@ -142,6 +142,12 @@ class FactResult(Base):
     receipt_to_result_minutes: Mapped[int | None] = mapped_column(sa.Integer)
     receipt_to_authorise_minutes: Mapped[int | None] = mapped_column(sa.Integer)
     result_to_report_minutes: Mapped[int | None] = mapped_column(sa.Integer)
+    receipt_to_result_target_minutes: Mapped[int] = mapped_column(sa.Integer)
+    receipt_to_authorise_target_minutes: Mapped[int] = mapped_column(sa.Integer)
+    result_to_report_target_minutes: Mapped[int] = mapped_column(sa.Integer)
+    receipt_to_result_breach: Mapped[int | None] = mapped_column(sa.Integer)
+    receipt_to_authorise_breach: Mapped[int | None] = mapped_column(sa.Integer)
+    result_to_report_breach: Mapped[int | None] = mapped_column(sa.Integer)
 
 
 class FactDqaException(Base):

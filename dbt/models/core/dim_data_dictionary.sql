@@ -88,5 +88,11 @@ FROM (VALUES
     ('fact_result', 'One row per specimen-test result line; timestamps are UTC, durations derived.', 'reported_at_utc', 13, 'DATETIME2', 1),
     ('fact_result', 'One row per specimen-test result line; timestamps are UTC, durations derived.', 'receipt_to_result_minutes', 14, 'INTEGER', 1),
     ('fact_result', 'One row per specimen-test result line; timestamps are UTC, durations derived.', 'receipt_to_authorise_minutes', 15, 'INTEGER', 1),
-    ('fact_result', 'One row per specimen-test result line; timestamps are UTC, durations derived.', 'result_to_report_minutes', 16, 'INTEGER', 1)
+    ('fact_result', 'One row per specimen-test result line; timestamps are UTC, durations derived.', 'result_to_report_minutes', 16, 'INTEGER', 1),
+    ('fact_result', 'One row per specimen-test result line; timestamps are UTC, durations derived.', 'receipt_to_result_target_minutes', 17, 'INTEGER', 0),
+    ('fact_result', 'One row per specimen-test result line; timestamps are UTC, durations derived.', 'receipt_to_authorise_target_minutes', 18, 'INTEGER', 0),
+    ('fact_result', 'One row per specimen-test result line; timestamps are UTC, durations derived.', 'result_to_report_target_minutes', 19, 'INTEGER', 0),
+    ('fact_result', 'One row per specimen-test result line; timestamps are UTC, durations derived.', 'receipt_to_result_breach', 20, 'INTEGER', 1),
+    ('fact_result', 'One row per specimen-test result line; timestamps are UTC, durations derived.', 'receipt_to_authorise_breach', 21, 'INTEGER', 1),
+    ('fact_result', 'One row per specimen-test result line; timestamps are UTC, durations derived.', 'result_to_report_breach', 22, 'INTEGER', 1)
 ) AS d(relation_name, relation_purpose, column_name, ordinal_position, data_type, is_nullable)

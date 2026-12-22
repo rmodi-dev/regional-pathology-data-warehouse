@@ -14,7 +14,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 
 import rpdw.migrations
-from rpdw import synth
+from rpdw import sla, synth
 from rpdw.models import Base
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -74,6 +74,16 @@ def _script(name: str) -> ModuleType:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def _fact_intervals() -> set[str]:
+    # The fact carries both the measured interval and its target ceiling, so the
+    # interval stems are the _minutes columns that are not _target_minutes (D93).
+    return {
+        column.name.removesuffix("_minutes")
+        for column in Base.metadata.tables["core.fact_result"].columns
+        if column.name.endswith("_minutes") and not column.name.endswith("_target_minutes")
+    }
 
 
 def test_project_pins_profile_paths_and_dbt_version() -> None:
@@ -224,15 +234,18 @@ def test_sla_targets_cover_every_panel_and_interval() -> None:
     generator = _script("emit_sla_targets")
     rows = cast(Callable[[], list[tuple[str, str, int]]], getattr(generator, "target_rows"))()
     panels = {panel.panel_code for panel in synth.PANEL_VERSIONS}
-    intervals = {
-        column.name.removesuffix("_minutes")
-        for column in Base.metadata.tables["core.fact_result"].columns
-        if column.name.endswith("_minutes")
-    }
+    intervals = _fact_intervals()
     assert {(row[0], row[1]) for row in rows} == {
         (panel, interval) for panel in panels for interval in intervals
     }
     assert all(row[2] > 0 for row in rows)
+
+
+def test_fact_result_joins_a_target_for_every_policy_interval() -> None:
+    sql = (DBT / "models" / "core" / "fact_result.sql").read_text(encoding="utf-8")
+    joined = set(re.findall(r"interval_name = '([a-z_]+)'", sql))
+    assert joined == {target.interval_name for target in sla.TARGETS}
+    assert joined == _fact_intervals()
 
 
 def test_every_artifact_generator_is_registered() -> None:

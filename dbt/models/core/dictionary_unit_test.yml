@@ -89,3 +89,9 @@ unit_tests:
         - {relation_name: fact_result, column_name: receipt_to_result_minutes, ordinal_position: 14, data_type: "INTEGER", is_nullable: 1}
         - {relation_name: fact_result, column_name: receipt_to_authorise_minutes, ordinal_position: 15, data_type: "INTEGER", is_nullable: 1}
         - {relation_name: fact_result, column_name: result_to_report_minutes, ordinal_position: 16, data_type: "INTEGER", is_nullable: 1}
+        - {relation_name: fact_result, column_name: receipt_to_result_target_minutes, ordinal_position: 17, data_type: "INTEGER", is_nullable: 0}
+        - {relation_name: fact_result, column_name: receipt_to_authorise_target_minutes, ordinal_position: 18, data_type: "INTEGER", is_nullable: 0}
+        - {relation_name: fact_result, column_name: result_to_report_target_minutes, ordinal_position: 19, data_type: "INTEGER", is_nullable: 0}
+        - {relation_name: fact_result, column_name: receipt_to_result_breach, ordinal_position: 20, data_type: "INTEGER", is_nullable: 1}
+        - {relation_name: fact_result, column_name: receipt_to_authorise_breach, ordinal_position: 21, data_type: "INTEGER", is_nullable: 1}
+        - {relation_name: fact_result, column_name: result_to_report_breach, ordinal_position: 22, data_type: "INTEGER", is_nullable: 1}
