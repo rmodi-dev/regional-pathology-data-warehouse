@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import importlib.util
 import re
+from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 from typing import cast
 
 import yaml
@@ -47,13 +49,30 @@ def _project() -> dict[str, object]:
 
 
 def _core_schema() -> dict[str, object]:
-    return _load(DBT / "models" / "core" / "schema.yml")
+    # dbt discovers properties from every YAML file in the model path, not only
+    # schema.yml, so the contract must see the same set the tool does (D88).
+    models: list[object] = []
+    unit_tests: list[object] = []
+    for path in sorted((DBT / "models" / "core").glob("*.yml")):
+        loaded = _load(path)
+        models.extend(cast(list[object], loaded.get("models", [])))
+        unit_tests.extend(cast(list[object], loaded.get("unit_tests", [])))
+    return {"models": models, "unit_tests": unit_tests}
 
 
 def _core_models() -> list[dict[str, object]]:
     models = _core_schema()["models"]
     assert isinstance(models, list)
     return [cast(dict[str, object], model) for model in cast(list[object], models)]
+
+
+def _dictionary_generator() -> ModuleType:
+    path = ROOT / "scripts" / "emit_data_dictionary.py"
+    spec = importlib.util.spec_from_file_location("rpdw_emit_dictionary", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_project_pins_profile_paths_and_dbt_version() -> None:
@@ -167,6 +186,28 @@ def test_every_core_model_has_an_inline_unit_test() -> None:
         entry = cast(dict[str, object], test)
         expect = cast(dict[str, object], entry["expect"])
         assert expect["rows"], entry["name"]
+
+
+def test_generated_dictionary_artifacts_match_their_generator() -> None:
+    generator = _dictionary_generator()
+    render_sql = cast(Callable[[], str], getattr(generator, "render_sql"))
+    render_fixture = cast(Callable[[], str], getattr(generator, "render_fixture"))
+    core = DBT / "models" / "core"
+    assert (core / "dim_data_dictionary.sql").read_text(encoding="utf-8") == render_sql()
+    assert (core / "dictionary_unit_test.yml").read_text(encoding="utf-8") == render_fixture()
+
+
+def test_dictionary_rows_cover_every_mapped_column() -> None:
+    generator = _dictionary_generator()
+    rows = cast(
+        Callable[[], list[tuple[str, str, str, int, str, int]]],
+        getattr(generator, "dictionary_rows"),
+    )()
+    assert {(row[0], row[2]) for row in rows} == {
+        (table.name, column.name)
+        for table in Base.metadata.tables.values()
+        for column in table.columns
+    }
 
 
 def test_fact_declares_relationships_and_the_grain_singular_test_exists() -> None:

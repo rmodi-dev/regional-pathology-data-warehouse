@@ -14,6 +14,7 @@ import sqlalchemy as sa
 from rpdw.models import (
     Base,
     BridgePanelTest,
+    DimDataDictionary,
     DimDate,
     DimSite,
     DimSpecimenType,
@@ -37,6 +38,7 @@ EXPECTED_RELATIONS = {
     "fact_dqa_exception",
     "fact_refresh",
     "fact_audit_event",
+    "dim_data_dictionary",
 }
 SCD2_COLUMNS = {"valid_from", "valid_to", "is_current"}
 
@@ -124,6 +126,10 @@ def test_audit_event_fact_is_keyed_on_event_and_keeps_the_address_nullable() -> 
     # D9's null-for-non-run contract must survive the projection into core.
     assert table.columns["client_address"].nullable is True
     assert table.columns["detail"].nullable is True
+
+
+def test_data_dictionary_is_keyed_on_relation_and_column() -> None:
+    assert _primary_key(DimDataDictionary) == {"relation_name", "column_name"}
 
 
 def test_fact_intervals_are_nullable_integer_minutes() -> None:

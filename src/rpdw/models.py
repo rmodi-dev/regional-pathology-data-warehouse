@@ -191,3 +191,17 @@ class FactAuditEvent(Base):
     client_address: Mapped[str | None] = mapped_column(sa.Unicode(64))
     detail: Mapped[str | None] = mapped_column(sa.Unicode(1000))
     event_date_sk: Mapped[int] = mapped_column(sa.Integer, sa.ForeignKey("core.dim_date.date_sk"))
+
+
+class DimDataDictionary(Base):
+    """Derived column dictionary for the core star; generated from these mappings."""
+
+    __tablename__ = "dim_data_dictionary"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    relation_name: Mapped[str] = mapped_column(sa.Unicode(128), primary_key=True)
+    column_name: Mapped[str] = mapped_column(sa.Unicode(128), primary_key=True)
+    relation_purpose: Mapped[str] = mapped_column(sa.Unicode(400))
+    ordinal_position: Mapped[int] = mapped_column(sa.Integer)
+    data_type: Mapped[str] = mapped_column(sa.Unicode(64))
+    is_nullable: Mapped[bool] = mapped_column(sa.Boolean)

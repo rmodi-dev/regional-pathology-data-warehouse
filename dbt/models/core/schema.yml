@@ -255,6 +255,23 @@ models:
                 to: ref('dim_date')
                 field: date_sk
 
+  - name: dim_data_dictionary
+    description: "Derived column dictionary for the core star; generated, never hand-edited."
+    columns:
+      - name: relation_name
+        data_tests: [not_null]
+      - name: column_name
+        data_tests: [not_null]
+      - name: relation_purpose
+        data_tests: [not_null]
+      - name: ordinal_position
+        data_tests: [not_null]
+      - name: data_type
+        description: "SQL Server type as compiled from the SQLAlchemy declaration."
+        data_tests: [not_null]
+      - name: is_nullable
+        data_tests: [not_null]
+
 unit_tests:
   - name: dim_region_scd1_passthrough
     model: dim_region
