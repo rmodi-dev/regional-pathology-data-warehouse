@@ -141,6 +141,19 @@ write_files:
             addresses:
               - __MGMT_IP__/__MGMT_PREFIX__
 
+  - path: /etc/systemd/network/10-docker-unmanaged.network
+    permissions: "0644"
+    content: |
+      # Docker owns these links. "netplan apply" below runs after Docker is up;
+      # without this policy systemd-networkd deconfigures the bridges and veths
+      # (veths lose "master br-*", bridges go NO-CARRIER) and all host<->container
+      # traffic fails while containers still report healthy.
+      [Match]
+      Name=docker0 br-* veth*
+
+      [Link]
+      Unmanaged=yes
+
   - path: /usr/local/sbin/rpdw-finalize.sh
     permissions: "0755"
     content: |
@@ -164,4 +177,6 @@ runcmd:
   - systemctl daemon-reload
   - systemctl enable --now rpdw-encrypted-swap.service
   - netplan apply
+  # Re-create Docker's bridge/veth wiring after netplan has settled the links.
+  - systemctl restart docker
   - /usr/local/sbin/rpdw-finalize.sh
