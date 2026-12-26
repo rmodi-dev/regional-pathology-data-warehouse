@@ -1,8 +1,9 @@
 """Contract checks binding the committed Power BI project to its registry and star.
 
 The registry is the contract; the .pbip is what a reviewer opens. These tests stop a
-measure drifting between the two, pin the imported tables to the star, and hold both
-text fixers to the same exclusion of Desktop's generated tree.
+measure drifting between the two, pin the imported tables to the star, hold both
+text fixers to the same exclusion of Desktop's generated tree, and pin the page
+inventory so an orphaned page folder cannot ship (D85, D94).
 """
 
 from __future__ import annotations
@@ -38,6 +39,20 @@ def _report() -> Path:
 
 def _tables() -> Path:
     return _sole("*.SemanticModel") / "definition" / "tables"
+
+
+def _pages() -> Path:
+    return _report() / "definition" / "pages"
+
+
+def _page_metadata() -> dict[str, object]:
+    return cast(
+        dict[str, object], json.loads((_pages() / "pages.json").read_text(encoding="utf-8"))
+    )
+
+
+def _page_order() -> list[str]:
+    return [str(name) for name in cast(list[object], _page_metadata()["pageOrder"])]
 
 
 def _measures() -> dict[str, str]:
@@ -90,6 +105,27 @@ def test_registry_measures_match_the_committed_model() -> None:
 
 def test_no_diagnostic_measures_shipped() -> None:
     assert not [name for name in _measures() if name.startswith("Diag")]
+
+
+def test_page_order_matches_the_page_folders_exactly() -> None:
+    # An orphaned folder is a page Desktop still renders but the order does not
+    # declare; a dangling order entry is a page that cannot open. Both directions.
+    order = _page_order()
+    assert len(order) == len(set(order))
+    folders = {path.name for path in _pages().iterdir() if path.is_dir()}
+    assert folders == set(order)
+    assert str(_page_metadata()["activePageName"]) in set(order)
+
+
+def test_every_page_carries_a_definition_and_visual_definitions() -> None:
+    for name in _page_order():
+        page = _pages() / name
+        assert (page / "page.json").is_file(), name
+        visuals = page / "visuals"
+        assert visuals.is_dir(), name
+        for visual in sorted(visuals.iterdir()):
+            if visual.is_dir():
+                assert (visual / "visual.json").is_file(), visual.name
 
 
 def test_text_fixers_exclude_the_generated_artifact() -> None:
