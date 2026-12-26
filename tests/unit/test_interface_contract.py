@@ -1,4 +1,4 @@
-"""Contract checks for the synthetic interface topology. All data is synthetic."""
+"""Contract checks for the synthetic interface estate. All data is synthetic."""
 
 from __future__ import annotations
 
@@ -32,3 +32,25 @@ def test_every_site_has_both_analysers_and_every_instrument_both_channels(
         assert row["protocol"] == by_code[row["instrument_code"]]["protocol"]
         assert row["endpoint"]
         assert row["established_at_utc"]
+
+
+def test_messages_carry_native_acknowledgements_on_known_channels(tmp_path: Path) -> None:
+    synth.generate(synth.DEFAULT_SEED, synth.DEFAULT_SPECIMENS, tmp_path, defects=True)
+    with (tmp_path / "interface_channel.csv").open(encoding="utf-8", newline="") as handle:
+        channels = {row["channel_code"]: row for row in csv.DictReader(handle)}
+    with (tmp_path / "interface_message.csv").open(encoding="utf-8", newline="") as handle:
+        messages = list(csv.DictReader(handle))
+    assert messages
+    seen: set[str] = set()
+    for row in messages:
+        assert row["message_id"] not in seen
+        seen.add(row["message_id"])
+        channel = channels[row["channel_code"]]
+        protocol = channel["protocol"]
+        assert row["message_type"] == synth.MESSAGE_TYPES[protocol][channel["direction"]]
+        if row["ack_code"]:
+            assert row["ack_code"] in synth.ACK_TOKENS[protocol].values()
+            assert row["ack_at_utc"] >= row["sent_at_utc"]
+        else:
+            # No response: the acknowledgement timestamp is empty, never invented.
+            assert row["ack_at_utc"] == ""

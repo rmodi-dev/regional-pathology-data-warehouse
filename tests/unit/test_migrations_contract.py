@@ -25,6 +25,7 @@ EXPECTED_RAW_TABLES = {
     "referral",
     "instrument",
     "interface_channel",
+    "interface_message",
 }
 
 RESERVED_COLUMNS = {"raw_row_id", "batch_id", "source_row_ordinal"}

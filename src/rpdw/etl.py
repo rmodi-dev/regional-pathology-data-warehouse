@@ -41,6 +41,7 @@ NATURAL_KEYS: dict[str, tuple[str, ...]] = {
     "referral": ("referral_id",),
     "instrument": ("instrument_code",),
     "interface_channel": ("channel_code",),
+    "interface_message": ("message_id",),
 }
 
 LANDING_KEY: tuple[str, ...] = ("batch_id", "source_row_ordinal")

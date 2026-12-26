@@ -23,3 +23,5 @@ models:
     description: Analysers deduplicated on instrument_code; protocol is HL7v2 or ASTM.
   - name: stg_interface_channel
     description: Channels deduplicated on channel_code; established_at_utc is UTC.
+  - name: stg_interface_message
+    description: Messages deduplicated on message_id; ack_code stays the protocol's own token.

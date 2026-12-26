@@ -128,6 +128,23 @@ INSTRUMENT_KINDS: tuple[InstrumentKind, ...] = (
     ),
 )
 CHANNEL_DIRECTIONS: tuple[str, ...] = ("INSTRUMENT_TO_LIS", "LIS_TO_INSTRUMENT")
+# Which analyser performs which panel, and the protocol-native tokens the message log
+# lands. Normalising acknowledgements into an outcome is a core concern (D102).
+PANEL_INSTRUMENT_KIND: dict[str, str] = {"FBC": "HAEM", "EUC": "CHEM", "BMP": "CHEM"}
+MESSAGE_TYPES: dict[str, dict[str, str]] = {
+    "HL7v2": {"INSTRUMENT_TO_LIS": "ORU^R01", "LIS_TO_INSTRUMENT": "ORM^O01"},
+    "ASTM": {"INSTRUMENT_TO_LIS": "RESULT", "LIS_TO_INSTRUMENT": "ORDER"},
+}
+ACK_TOKENS: dict[str, dict[str, str]] = {
+    "HL7v2": {"ACCEPT": "AA", "ERROR": "AE", "REJECT": "AR"},
+    "ASTM": {"ACCEPT": "ACK", "ERROR": "NAK", "REJECT": "NAK"},
+}
+# Cumulative thresholds; anything above the last is an unanswered message.
+MESSAGE_OUTCOME_THRESHOLDS: tuple[tuple[str, float], ...] = (
+    ("ACCEPT", 0.955),
+    ("ERROR", 0.975),
+    ("REJECT", 0.990),
+)
 SPECIMEN_TYPES: tuple[SpecimenType, ...] = (
     SpecimenType("SER", "Serum"),
     SpecimenType("PLA", "Plasma"),
@@ -192,6 +209,14 @@ OUTPUT_COLUMNS: dict[str, tuple[str, ...]] = {
         "direction",
         "endpoint",
         "established_at_utc",
+    ),
+    "interface_message": (
+        "message_id",
+        "channel_code",
+        "message_type",
+        "sent_at_utc",
+        "ack_code",
+        "ack_at_utc",
     ),
 }
 
@@ -359,6 +384,74 @@ def _referral_rows(
     return rows
 
 
+def _message_rows(
+    seed: int,
+    specimen_rows: list[dict[str, str | None]],
+    result_rows: list[dict[str, str | None]],
+) -> list[dict[str, str | None]]:
+    """Orders and result uploads on the channels that would carry them.
+
+    A separate RNG keyed by the seed leaves the observation streams untouched. Two
+    deliberate skips: a specimen whose site has no instrument, and a result line whose
+    resulted timestamp does not parse. A result with no upload message is a signal in
+    its own right, not a gap to paper over (D102).
+    """
+    rng = random.Random(f"interface:{seed}")
+    kinds = {kind.kind_code: kind for kind in INSTRUMENT_KINDS}
+    sites = {s.site_code for s in SITE_VERSIONS}
+    specimens = {row["specimen_id"]: row for row in specimen_rows}
+    rows: list[dict[str, str | None]] = []
+
+    def emit(site: str, panel: str, direction: str, sent: datetime) -> None:
+        kind = kinds[PANEL_INSTRUMENT_KIND[panel]]
+        suffix = "OUT" if direction == "INSTRUMENT_TO_LIS" else "IN"
+        draw = rng.random()
+        outcome = "TIMEOUT"
+        for name, threshold in MESSAGE_OUTCOME_THRESHOLDS:
+            if draw < threshold:
+                outcome = name
+                break
+        token = ACK_TOKENS[kind.protocol].get(outcome, "")
+        acked = sent + timedelta(seconds=rng.randrange(1, 31)) if token else None
+        rows.append(
+            {
+                "message_id": f"M{len(rows) + 1:08d}",
+                "channel_code": f"{site}-{kind.kind_code}-{suffix}",
+                "message_type": MESSAGE_TYPES[kind.protocol][direction],
+                "sent_at_utc": _fmt(sent),
+                "ack_code": token,
+                "ack_at_utc": _fmt(acked) if acked else "",
+            }
+        )
+
+    for specimen in specimen_rows:
+        site = specimen["site_code"]
+        panel = specimen["panel_code"]
+        received_raw = specimen["received_at_utc"]
+        if site is None or site not in sites or panel is None or received_raw is None:
+            continue
+        received = datetime.strptime(received_raw, "%Y-%m-%dT%H:%M:%S")
+        sent = received - timedelta(minutes=rng.randrange(10, 121))
+        emit(site, panel, "LIS_TO_INSTRUMENT", sent)
+
+    for result in result_rows:
+        specimen = specimens.get(result["specimen_id"])
+        resulted_raw = result["resulted_at_utc"]
+        if specimen is None or resulted_raw is None:
+            continue
+        site = specimen["site_code"]
+        panel = specimen["panel_code"]
+        if site is None or site not in sites or panel is None:
+            continue
+        try:
+            resulted = datetime.strptime(resulted_raw, "%Y-%m-%dT%H:%M:%S")
+        except ValueError:
+            continue
+        sent = resulted + timedelta(minutes=rng.randrange(0, 5))
+        emit(site, panel, "INSTRUMENT_TO_LIS", sent)
+    return rows
+
+
 def _write_csv(path: Path, columns: tuple[str, ...], rows: Sequence[dict[str, str | None]]) -> None:
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(columns), lineterminator="\n")
@@ -448,6 +541,7 @@ def generate(seed: int, specimens: int, out_dir: Path, defects: bool = False) ->
     if defects:
         defect_report = _inject_defects(seed, specimen_rows, result_rows)
     rows["referral"] = _referral_rows(seed, specimen_rows)
+    rows["interface_message"] = _message_rows(seed, specimen_rows, result_rows)
     files: list[dict[str, object]] = []
     total_rows = 0
     total_bytes = 0

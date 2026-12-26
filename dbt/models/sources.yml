@@ -36,6 +36,8 @@ sources:
         description: Analysers per site as landed; protocol is HL7v2 or ASTM.
       - name: interface_channel
         description: Instrument-to-LIS connections as landed; endpoints are declared synthetic.
+      - name: interface_message
+        description: Messages as landed; ack_code is the protocol's own token, empty when unanswered.
   - name: audit
     schema: audit
     description: >
