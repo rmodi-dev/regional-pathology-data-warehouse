@@ -32,6 +32,10 @@ sources:
         description: Result-line completion timestamps as landed; nullable until complete.
       - name: referral
         description: Spoke-to-hub referral events as landed; transport minutes are derived downstream.
+      - name: instrument
+        description: Analysers per site as landed; protocol is HL7v2 or ASTM.
+      - name: interface_channel
+        description: Instrument-to-LIS connections as landed; endpoints are declared synthetic.
   - name: audit
     schema: audit
     description: >

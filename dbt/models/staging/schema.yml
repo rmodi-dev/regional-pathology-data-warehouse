@@ -19,3 +19,7 @@ models:
     description: Result lines deduplicated on (specimen_id, test_code); completion timestamps nullable.
   - name: stg_referral
     description: Referral events deduplicated on referral_id; transport minutes derived downstream.
+  - name: stg_instrument
+    description: Analysers deduplicated on instrument_code; protocol is HL7v2 or ASTM.
+  - name: stg_interface_channel
+    description: Channels deduplicated on channel_code; established_at_utc is UTC.

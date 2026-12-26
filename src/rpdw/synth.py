@@ -83,6 +83,16 @@ class PanelVersion(NamedTuple):
     members: tuple[str, ...]
 
 
+class InstrumentKind(NamedTuple):
+    """One analyser class: its code suffix, label, model and interface protocol."""
+
+    kind_code: str
+    label: str
+    analyser_model: str
+    protocol: str
+    endpoint: str
+
+
 REGIONS: tuple[Region, ...] = (
     Region("REG-N", "Northern Region"),
     Region("REG-S", "Southern Region"),
@@ -99,6 +109,25 @@ SITE_VERSIONS: tuple[SiteVersion, ...] = (
 # the others refer. Declared as policy, not inferred from the site names.
 HUB_SITES: tuple[str, ...] = ("SITE-N1", "SITE-S1")
 REFERRAL_FRACTION = 0.25
+# Interface estate (D101): one analyser of each kind per site. Models and endpoints
+# are declared synthetic; no real vendor or registered port assignment is implied.
+INSTRUMENT_KINDS: tuple[InstrumentKind, ...] = (
+    InstrumentKind(
+        "HAEM",
+        "Haematology Analyser",
+        "Haematology Analyser H60",
+        "ASTM",
+        "lis-middleware:5000",
+    ),
+    InstrumentKind(
+        "CHEM",
+        "Clinical Chemistry Analyser",
+        "Clinical Chemistry Analyser C80",
+        "HL7v2",
+        "lis-middleware:2575",
+    ),
+)
+CHANNEL_DIRECTIONS: tuple[str, ...] = ("INSTRUMENT_TO_LIS", "LIS_TO_INSTRUMENT")
 SPECIMEN_TYPES: tuple[SpecimenType, ...] = (
     SpecimenType("SER", "Serum"),
     SpecimenType("PLA", "Plasma"),
@@ -149,6 +178,21 @@ OUTPUT_COLUMNS: dict[str, tuple[str, ...]] = {
         "dispatched_at_utc",
         "received_at_utc",
     ),
+    "instrument": (
+        "instrument_code",
+        "site_code",
+        "instrument_name",
+        "analyser_model",
+        "protocol",
+    ),
+    "interface_channel": (
+        "channel_code",
+        "instrument_code",
+        "protocol",
+        "direction",
+        "endpoint",
+        "established_at_utc",
+    ),
 }
 
 
@@ -194,6 +238,42 @@ def _dimension_rows() -> dict[str, list[dict[str, str | None]]]:
             for m in p.members
         ],
     }
+
+
+def _topology_rows() -> dict[str, list[dict[str, str | None]]]:
+    """Instruments and channels, derived from the site list without any RNG.
+
+    Topology is reference data, so it is deterministic by construction and leaves
+    every observation stream untouched. Channels are established at the window open;
+    the dynamics live in the message log, not here (D101).
+    """
+    instruments: list[dict[str, str | None]] = []
+    channels: list[dict[str, str | None]] = []
+    for site in sorted({s.site_code for s in SITE_VERSIONS}):
+        for kind in INSTRUMENT_KINDS:
+            code = f"{site}-{kind.kind_code}"
+            instruments.append(
+                {
+                    "instrument_code": code,
+                    "site_code": site,
+                    "instrument_name": f"{kind.label} at {site}",
+                    "analyser_model": kind.analyser_model,
+                    "protocol": kind.protocol,
+                }
+            )
+            for direction in CHANNEL_DIRECTIONS:
+                suffix = "OUT" if direction == "INSTRUMENT_TO_LIS" else "IN"
+                channels.append(
+                    {
+                        "channel_code": f"{code}-{suffix}",
+                        "instrument_code": code,
+                        "protocol": kind.protocol,
+                        "direction": direction,
+                        "endpoint": kind.endpoint,
+                        "established_at_utc": _fmt(WINDOW_START),
+                    }
+                )
+    return {"instrument": instruments, "interface_channel": channels}
 
 
 def _event_rows(
@@ -360,6 +440,7 @@ def generate(seed: int, specimens: int, out_dir: Path, defects: bool = False) ->
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     rows: dict[str, list[dict[str, str | None]]] = dict(_dimension_rows())
+    rows.update(_topology_rows())
     specimen_rows, result_rows = _event_rows(seed, specimens)
     rows["specimen"] = specimen_rows
     rows["result"] = result_rows
