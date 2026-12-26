@@ -30,6 +30,8 @@ sources:
         description: Specimen-level receipt events as landed.
       - name: result
         description: Result-line completion timestamps as landed; nullable until complete.
+      - name: referral
+        description: Spoke-to-hub referral events as landed; transport minutes are derived downstream.
   - name: audit
     schema: audit
     description: >

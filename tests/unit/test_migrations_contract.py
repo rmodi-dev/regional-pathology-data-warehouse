@@ -22,7 +22,9 @@ EXPECTED_RAW_TABLES = {
     "panel_member",
     "specimen",
     "result",
+    "referral",
 }
+
 RESERVED_COLUMNS = {"raw_row_id", "batch_id", "source_row_ordinal"}
 
 

@@ -95,6 +95,10 @@ SITE_VERSIONS: tuple[SiteVersion, ...] = (
     SiteVersion("SITE-S1", "Central Plains Regional Laboratory", "REG-S", VERSION_MIDPOINT),
     SiteVersion("SITE-S2", "Riverbank Laboratory", "REG-S", WINDOW_START),
 )
+# Hub-and-spoke routing policy (D95): the two regional sites perform referred work,
+# the others refer. Declared as policy, not inferred from the site names.
+HUB_SITES: tuple[str, ...] = ("SITE-N1", "SITE-S1")
+REFERRAL_FRACTION = 0.25
 SPECIMEN_TYPES: tuple[SpecimenType, ...] = (
     SpecimenType("SER", "Serum"),
     SpecimenType("PLA", "Plasma"),
@@ -120,8 +124,8 @@ PANEL_VERSIONS: tuple[PanelVersion, ...] = (
     ),
 )
 
-# Output schema mirrors the raw landing contract (0002_raw_payload.RAW_TABLES); a
-# contract test pins the two together so drift fails loudly.
+# Output schema mirrors the raw landing contract (newest revision declaring
+# RAW_TABLES); a contract test pins the two together so drift fails loudly.
 OUTPUT_COLUMNS: dict[str, tuple[str, ...]] = {
     "region": ("region_code", "region_name"),
     "site": ("site_code", "site_name", "region_code", "valid_from_utc"),
@@ -136,6 +140,14 @@ OUTPUT_COLUMNS: dict[str, tuple[str, ...]] = {
         "resulted_at_utc",
         "authorised_at_utc",
         "reported_at_utc",
+    ),
+    "referral": (
+        "referral_id",
+        "specimen_id",
+        "referring_site_code",
+        "performing_site_code",
+        "dispatched_at_utc",
+        "received_at_utc",
     ),
 }
 
@@ -230,6 +242,43 @@ def _event_rows(
     return specimen_rows, result_rows
 
 
+def _referral_rows(
+    seed: int, specimen_rows: list[dict[str, str | None]]
+) -> list[dict[str, str | None]]:
+    """Spoke-to-hub referrals for specimens already received at a hub.
+
+    A separate RNG keyed by the seed leaves the specimen and result stream untouched,
+    so the defect manifest and the turnaround baseline hold. Only specimens whose
+    landed site is a hub are referred, so a referral never disagrees with the specimen
+    it names. Transport minutes are derived downstream, never emitted (D95).
+    """
+    rng = random.Random(f"referrals:{seed}")
+    spokes = sorted({s.site_code for s in SITE_VERSIONS} - set(HUB_SITES))
+    rows: list[dict[str, str | None]] = []
+    for specimen in specimen_rows:
+        performing = specimen["site_code"]
+        if performing not in HUB_SITES:
+            continue
+        if rng.random() >= REFERRAL_FRACTION:
+            continue
+        specimen_id = specimen["specimen_id"]
+        received_raw = specimen["received_at_utc"]
+        assert specimen_id is not None and received_raw is not None
+        received = datetime.strptime(received_raw, "%Y-%m-%dT%H:%M:%S")
+        dispatched = received - timedelta(minutes=rng.randrange(30, 181))
+        rows.append(
+            {
+                "referral_id": f"R{len(rows) + 1:07d}",
+                "specimen_id": specimen_id,
+                "referring_site_code": rng.choice(spokes),
+                "performing_site_code": performing,
+                "dispatched_at_utc": _fmt(dispatched),
+                "received_at_utc": _fmt(received),
+            }
+        )
+    return rows
+
+
 def _write_csv(path: Path, columns: tuple[str, ...], rows: Sequence[dict[str, str | None]]) -> None:
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(columns), lineterminator="\n")
@@ -317,6 +366,7 @@ def generate(seed: int, specimens: int, out_dir: Path, defects: bool = False) ->
     defect_report: dict[str, object] | None = None
     if defects:
         defect_report = _inject_defects(seed, specimen_rows, result_rows)
+    rows["referral"] = _referral_rows(seed, specimen_rows)
     files: list[dict[str, object]] = []
     total_rows = 0
     total_bytes = 0

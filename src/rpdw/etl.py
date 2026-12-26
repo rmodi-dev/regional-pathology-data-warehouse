@@ -38,6 +38,7 @@ NATURAL_KEYS: dict[str, tuple[str, ...]] = {
     "panel_member": ("panel_code", "panel_valid_from_utc", "test_code"),
     "specimen": ("specimen_id",),
     "result": ("specimen_id", "test_code"),
+    "referral": ("referral_id",),
 }
 
 LANDING_KEY: tuple[str, ...] = ("batch_id", "source_row_ordinal")
