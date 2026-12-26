@@ -123,6 +123,23 @@ def test_staging_model_inventory_matches_the_raw_contract() -> None:
     assert found == expected
 
 
+def test_every_model_file_is_declared_in_its_folder_properties() -> None:
+    # dbt materialises from the .sql file, but the build gate's inventory derives
+    # from the properties files. A file without a declaration passes the .sql
+    # contracts and fails the build gate; pin the two together so the mismatch
+    # fails here, on Windows, in seconds rather than after a SQL Server run (D96).
+    for folder in ("staging", "dqa", "core"):
+        path = DBT / "models" / folder
+        declared: set[str] = set()
+        for properties in sorted(path.glob("*.yml")):
+            loaded = _load(properties)
+            declared |= {
+                str(cast(dict[str, object], model)["name"])
+                for model in cast(list[object], loaded.get("models", []))
+            }
+        assert declared == {sql.stem for sql in path.glob("*.sql")}, folder
+
+
 def test_sources_declare_the_raw_contract_plus_landing_batch() -> None:
     sources = _load(DBT / "models" / "sources.yml")["sources"]
     assert isinstance(sources, list)

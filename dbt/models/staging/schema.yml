@@ -17,3 +17,5 @@ models:
     description: Specimen receipts deduplicated on specimen_id; received_at_utc is UTC.
   - name: stg_result
     description: Result lines deduplicated on (specimen_id, test_code); completion timestamps nullable.
+  - name: stg_referral
+    description: Referral events deduplicated on referral_id; transport minutes derived downstream.
