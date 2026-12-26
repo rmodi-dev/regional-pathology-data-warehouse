@@ -4,6 +4,10 @@ The scratch database is Alembic-upgraded and the generator produces a clean batc
 Audit rows are compared by id, never by timestamp (test-strategy). audit.event is
 append-only by design, and so is its core projection: both are excluded from the
 zero-delta snapshot and asserted to grow in step instead (D51, D87).
+
+dbt is invoked with `run`, not `build`: these tests assert what landed and what the
+star contains, so they need the relations materialised, not the test suite re-run.
+Test execution is proven once, in test_dbt_build_creates_the_star (D100).
 """
 
 from __future__ import annotations
@@ -73,7 +77,7 @@ def profiles_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return directory
 
 
-def _build(database: str, profiles: Path) -> None:
+def _materialise(database: str, profiles: Path) -> None:
     env = dict(os.environ)
     env["RPDW_DBT_DATABASE"] = database
     result = subprocess.run(
@@ -81,7 +85,7 @@ def _build(database: str, profiles: Path) -> None:
             sys.executable,
             "-c",
             "from dbt.cli.main import cli; cli()",
-            "build",
+            "run",
             "--project-dir",
             str(DBT),
             "--profiles-dir",
@@ -162,12 +166,12 @@ def test_double_run_is_zero_delta(
     scratch_database: str, clean_batch: Path, profiles_dir: Path
 ) -> None:
     assert APPEND_ONLY_CORE <= CORE_TABLES
-    _build(scratch_database, profiles_dir)
+    _materialise(scratch_database, profiles_dir)
     before = _state(scratch_database)
     audit_before, projected_before = _audit_counts(scratch_database)
     assert projected_before == audit_before
     etl.load(clean_batch, database=scratch_database)
-    _build(scratch_database, profiles_dir)
+    _materialise(scratch_database, profiles_dir)
     assert _state(scratch_database) == before
     # The audit trail is append-only: it grows by exactly one row per landed table,
     # and its core projection grows in step rather than being silently ignored.
@@ -210,8 +214,8 @@ def test_duplicate_business_keys_land_and_reland_with_zero_delta(
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     etl.load(clean_batch, database=scratch_database)
-    _build(scratch_database, profiles_dir)
+    _materialise(scratch_database, profiles_dir)
     before = _state(scratch_database)
     etl.load(clean_batch, database=scratch_database)
-    _build(scratch_database, profiles_dir)
+    _materialise(scratch_database, profiles_dir)
     assert _state(scratch_database) == before

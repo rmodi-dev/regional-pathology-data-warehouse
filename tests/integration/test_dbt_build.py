@@ -4,6 +4,10 @@ The scratch database is Alembic-upgraded first, so the raw payload contract and
 the medallion schemas exist exactly as on the working warehouse. dbt runs as a
 subprocess against a profile rendered from the committed example; the password
 comes from the environment at runtime and never enters a committed file.
+
+This module is the single place the full `build` runs, because it is the only test
+whose subject is test execution itself. The idempotency test asserts the data, so it
+materialises with `run` (D100).
 """
 
 from __future__ import annotations
@@ -167,10 +171,10 @@ def test_dbt_build_creates_the_star(scratch_database: str, profiles_dir: Path) -
 
 
 def test_dbt_build_is_idempotent(scratch_database: str, profiles_dir: Path) -> None:
-    first = _run_dbt(["build"], scratch_database, profiles_dir)
+    first = _run_dbt(["run"], scratch_database, profiles_dir)
     assert first.returncode == 0, first.stdout + first.stderr
     before = _core_state(scratch_database)
-    second = _run_dbt(["build"], scratch_database, profiles_dir)
+    second = _run_dbt(["run"], scratch_database, profiles_dir)
     assert second.returncode == 0, second.stdout + second.stderr
     after = _core_state(scratch_database)
     assert after == before

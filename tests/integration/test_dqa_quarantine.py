@@ -1,4 +1,10 @@
-"""Integration: quarantine reconciles, excludes, and returns remediated rows."""
+"""Integration: quarantine reconciles, excludes, and returns remediated rows.
+
+dbt is invoked with `run`, not `build`: every assertion here is about quarantine
+contents or about what staging and core contain afterwards, so the relations must be
+materialised, not the test suite re-run. Test execution is proven once, in
+test_dbt_build_creates_the_star (D100).
+"""
 
 from __future__ import annotations
 
@@ -62,18 +68,7 @@ def profiles_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return directory
 
 
-@pytest.fixture(scope="module")
-def loaded_warehouse(
-    scratch_database: str, profiles_dir: Path, tmp_path_factory: pytest.TempPathFactory
-) -> str:
-    batch = tmp_path_factory.mktemp("dqa-batch")
-    synth.generate(synth.DEFAULT_SEED, synth.DEFAULT_SPECIMENS, batch, defects=True)
-    etl.load(batch, database=scratch_database)
-    _build(scratch_database, profiles_dir)
-    return scratch_database
-
-
-def _build(database: str, profiles: Path) -> None:
+def _materialise(database: str, profiles: Path) -> None:
     env = dict(os.environ)
     env["RPDW_DBT_DATABASE"] = database
     result = subprocess.run(
@@ -81,7 +76,7 @@ def _build(database: str, profiles: Path) -> None:
             sys.executable,
             "-c",
             "from dbt.cli.main import cli; cli()",
-            "build",
+            "run",
             "--project-dir",
             str(DBT),
             "--profiles-dir",
@@ -94,6 +89,17 @@ def _build(database: str, profiles: Path) -> None:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.fixture(scope="module")
+def loaded_warehouse(
+    scratch_database: str, profiles_dir: Path, tmp_path_factory: pytest.TempPathFactory
+) -> str:
+    batch = tmp_path_factory.mktemp("dqa-batch")
+    synth.generate(synth.DEFAULT_SEED, synth.DEFAULT_SPECIMENS, batch, defects=True)
+    etl.load(batch, database=scratch_database)
+    _materialise(scratch_database, profiles_dir)
+    return scratch_database
 
 
 def _scalar(database: str, sql: str) -> int:
@@ -156,7 +162,7 @@ def test_quarantined_source_rows_are_excluded_from_staging(
     loaded_warehouse: str, profiles_dir: Path
 ) -> None:
     dqa.run(database=loaded_warehouse)
-    _build(loaded_warehouse, profiles_dir)
+    _materialise(loaded_warehouse, profiles_dir)
     for relation, model in (("result", "stg_result"), ("specimen", "stg_specimen")):
         raw_rows = _scalar(loaded_warehouse, f"SELECT COUNT(*) FROM raw.{relation}")
         held = _scalar(
@@ -172,7 +178,7 @@ def test_remediation_returns_rows_to_staging(loaded_warehouse: str, profiles_dir
     # confirm the rows return. The original state is restored afterwards so the
     # shared module warehouse is left as the other tests expect.
     dqa.run(database=loaded_warehouse)
-    _build(loaded_warehouse, profiles_dir)
+    _materialise(loaded_warehouse, profiles_dir)
     before = _scalar(loaded_warehouse, "SELECT COUNT(*) FROM staging.stg_result")
     engine = create_engine(engine_url(loaded_warehouse), isolation_level="AUTOCOMMIT")
     try:
@@ -187,7 +193,7 @@ def test_remediation_returns_rows_to_staging(loaded_warehouse: str, profiles_dir
                 )
         repaired = dqa.run(database=loaded_warehouse)
         assert repaired["missing_test_code"] == 0
-        _build(loaded_warehouse, profiles_dir)
+        _materialise(loaded_warehouse, profiles_dir)
         after = _scalar(loaded_warehouse, "SELECT COUNT(*) FROM staging.stg_result")
         assert after == before + EXPECTED["missing_test_code"]
         with engine.connect() as conn:
@@ -200,7 +206,7 @@ def test_remediation_returns_rows_to_staging(loaded_warehouse: str, profiles_dir
                     {"code": target["test_code"], "sid": target["specimen_id"]},
                 )
         assert dqa.run(database=loaded_warehouse) == EXPECTED_ALL
-        _build(loaded_warehouse, profiles_dir)
+        _materialise(loaded_warehouse, profiles_dir)
     finally:
         engine.dispose()
 
@@ -221,7 +227,7 @@ def clean_warehouse(profiles_dir: Path, tmp_path_factory: pytest.TempPathFactory
         batch = tmp_path_factory.mktemp("dqa-clean-batch")
         synth.generate(synth.DEFAULT_SEED, synth.DEFAULT_SPECIMENS, batch)
         etl.load(batch, database=name)
-        _build(name, profiles_dir)
+        _materialise(name, profiles_dir)
         yield name
     finally:
         with admin.connect() as conn:
@@ -244,7 +250,7 @@ def test_exception_fact_carries_site_and_detection_date(
     loaded_warehouse: str, profiles_dir: Path
 ) -> None:
     dqa.run(database=loaded_warehouse)
-    _build(loaded_warehouse, profiles_dir)
+    _materialise(loaded_warehouse, profiles_dir)
     engine = create_engine(engine_url(loaded_warehouse))
     try:
         with engine.connect() as conn:
