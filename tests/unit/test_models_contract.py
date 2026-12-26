@@ -17,6 +17,7 @@ from rpdw.models import (
     DimDataDictionary,
     DimDate,
     DimSite,
+    DimSiteRole,
     DimSlaTarget,
     DimSpecimenType,
     DimTest,
@@ -43,6 +44,7 @@ EXPECTED_RELATIONS = {
     "dim_data_dictionary",
     "dim_sla_target",
     "fact_referral",
+    "dim_site_role",
 }
 SCD2_COLUMNS = {"valid_from", "valid_to", "is_current"}
 
@@ -157,6 +159,13 @@ def test_referral_fact_is_keyed_on_referral_and_resolves_two_sites() -> None:
     transport = table.columns["transport_minutes"]
     assert isinstance(transport.type, sa.Integer)
     assert transport.nullable is True
+
+
+def test_site_role_is_keyed_on_site_code() -> None:
+    assert _primary_key(DimSiteRole) == {"site_code"}
+    table = _table(DimSiteRole)
+    assert isinstance(table.columns["site_role"].type, sa.Unicode)
+    assert table.columns["site_role"].nullable is False
 
 
 def test_fact_intervals_are_nullable_integer_minutes() -> None:

@@ -330,6 +330,16 @@ models:
                 to: source('raw', 'landing_batch')
                 field: batch_id
 
+  - name: dim_site_role
+    description: "Declared hub/spoke role per site entity; generated, never hand-edited."
+    columns:
+      - name: site_code
+        description: "Site entity code, not the SCD2 version."
+        data_tests: [unique, not_null]
+      - name: site_role
+        description: "hub or spoke, from the declared routing policy."
+        data_tests: [not_null]
+
 unit_tests:
   - name: dim_region_scd1_passthrough
     model: dim_region

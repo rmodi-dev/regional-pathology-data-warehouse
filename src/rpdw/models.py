@@ -234,6 +234,16 @@ class FactReferral(Base):
     batch_id: Mapped[int] = mapped_column(sa.BigInteger)
 
 
+class DimSiteRole(Base):
+    """Declared hub/spoke role per site entity; generated from the routing policy."""
+
+    __tablename__ = "dim_site_role"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    site_code: Mapped[str] = mapped_column(sa.Unicode(20), primary_key=True)
+    site_role: Mapped[str] = mapped_column(sa.Unicode(10))
+
+
 class DimSlaTarget(Base):
     """Declared synthetic turnaround target per panel and interval; generated."""
 

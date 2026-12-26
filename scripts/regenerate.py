@@ -16,7 +16,7 @@ from typing import cast
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
-GENERATORS: tuple[str, ...] = ("emit_data_dictionary", "emit_sla_targets")
+GENERATORS: tuple[str, ...] = ("emit_data_dictionary", "emit_sla_targets", "emit_site_roles")
 
 
 def _main_of(name: str) -> Callable[[], int]:

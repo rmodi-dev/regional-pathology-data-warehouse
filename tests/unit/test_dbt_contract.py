@@ -258,6 +258,26 @@ def test_sla_targets_cover_every_panel_and_interval() -> None:
     assert all(row[2] > 0 for row in rows)
 
 
+def test_generated_site_role_artifacts_match_their_generator() -> None:
+    generator = _script("emit_site_roles")
+    render_sql = cast(Callable[[], str], getattr(generator, "render_sql"))
+    render_fixture = cast(Callable[[], str], getattr(generator, "render_fixture"))
+    core = DBT / "models" / "core"
+    assert (core / "dim_site_role.sql").read_text(encoding="utf-8") == render_sql()
+    assert (core / "site_role_unit_test.yml").read_text(encoding="utf-8") == render_fixture()
+
+
+def test_site_roles_cover_every_site_and_match_the_routing_policy() -> None:
+    generator = _script("emit_site_roles")
+    rows = cast(Callable[[], list[tuple[str, str]]], getattr(generator, "role_rows"))()
+    expected = {
+        (site.site_code, "hub" if site.site_code in synth.HUB_SITES else "spoke")
+        for site in synth.SITE_VERSIONS
+    }
+    assert set(rows) == expected
+    assert len(rows) == len(expected)
+
+
 def test_fact_result_joins_a_target_for_every_policy_interval() -> None:
     sql = (DBT / "models" / "core" / "fact_result.sql").read_text(encoding="utf-8")
     joined = set(re.findall(r"interval_name = '([a-z_]+)'", sql))
