@@ -1,0 +1,18 @@
+version: 2
+
+unit_tests:
+  - name: referral_fact_resolves_each_site_at_its_own_timestamp
+    model: fact_referral
+    given:
+      - input: ref('stg_referral')
+        rows:
+          - {referral_id: R0000001, specimen_id: S-001, referring_site_code: SITE-B, performing_site_code: SITE-A, dispatched_at_utc: "2026-02-01T06:00:00", received_at_utc: "2026-02-01T08:00:00", batch_id: 9}
+          - {referral_id: R0000002, specimen_id: S-002, referring_site_code: SITE-B, performing_site_code: SITE-A, dispatched_at_utc: "2025-12-31T23:00:00", received_at_utc: "2026-01-01T01:00:00", batch_id: 9}
+      - input: ref('dim_site')
+        rows:
+          - {site_sk: site-a1, site_code: SITE-A, valid_from: "2026-01-01T00:00:00", valid_to: null}
+          - {site_sk: site-b1, site_code: SITE-B, valid_from: "2026-01-01T00:00:00", valid_to: null}
+    expect:
+      rows:
+        - {referral_id: R0000001, referring_site_sk: site-b1, performing_site_sk: site-a1, transport_minutes: 120, received_date_sk: 20260201}
+        - {referral_id: R0000002, referring_site_sk: null, performing_site_sk: site-a1, transport_minutes: 120, received_date_sk: 20260101}

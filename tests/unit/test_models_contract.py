@@ -23,6 +23,7 @@ from rpdw.models import (
     DimTestPanel,
     FactAuditEvent,
     FactDqaException,
+    FactReferral,
     FactRefresh,
     FactResult,
 )
@@ -41,6 +42,7 @@ EXPECTED_RELATIONS = {
     "fact_audit_event",
     "dim_data_dictionary",
     "dim_sla_target",
+    "fact_referral",
 }
 SCD2_COLUMNS = {"valid_from", "valid_to", "is_current"}
 
@@ -139,6 +141,22 @@ def test_sla_target_is_keyed_on_panel_and_interval() -> None:
     table = _table(DimSlaTarget)
     assert isinstance(table.columns["target_minutes"].type, sa.Integer)
     assert table.columns["target_minutes"].nullable is False
+
+
+def test_referral_fact_is_keyed_on_referral_and_resolves_two_sites() -> None:
+    assert _primary_key(FactReferral) == {"referral_id"}
+    table = _table(FactReferral)
+    referring = table.columns["referring_site_sk"]
+    performing = table.columns["performing_site_sk"]
+    # Dispatch can precede the first site version; receipt never does for a hub.
+    assert referring.nullable is True
+    assert performing.nullable is False
+    for column in (referring, performing):
+        assert isinstance(column.type, sa.CHAR)
+        assert any(fk.target_fullname == "core.dim_site.site_sk" for fk in column.foreign_keys)
+    transport = table.columns["transport_minutes"]
+    assert isinstance(transport.type, sa.Integer)
+    assert transport.nullable is True
 
 
 def test_fact_intervals_are_nullable_integer_minutes() -> None:

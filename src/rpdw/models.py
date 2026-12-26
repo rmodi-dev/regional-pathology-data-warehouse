@@ -213,6 +213,27 @@ class DimDataDictionary(Base):
     is_nullable: Mapped[bool] = mapped_column(sa.Boolean)
 
 
+class FactReferral(Base):
+    """One row per spoke-to-hub referral; transport minutes derived from the timestamps."""
+
+    __tablename__ = "fact_referral"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    referral_id: Mapped[str] = mapped_column(sa.Unicode(20), primary_key=True)
+    specimen_id: Mapped[str] = mapped_column(sa.Unicode(40))
+    referring_site_sk: Mapped[str | None] = mapped_column(
+        SK, sa.ForeignKey("core.dim_site.site_sk")
+    )
+    performing_site_sk: Mapped[str] = mapped_column(SK, sa.ForeignKey("core.dim_site.site_sk"))
+    dispatched_at_utc: Mapped[datetime] = mapped_column(DATETIME2)
+    received_at_utc: Mapped[datetime] = mapped_column(DATETIME2)
+    transport_minutes: Mapped[int | None] = mapped_column(sa.Integer)
+    received_date_sk: Mapped[int] = mapped_column(
+        sa.Integer, sa.ForeignKey("core.dim_date.date_sk")
+    )
+    batch_id: Mapped[int] = mapped_column(sa.BigInteger)
+
+
 class DimSlaTarget(Base):
     """Declared synthetic turnaround target per panel and interval; generated."""
 

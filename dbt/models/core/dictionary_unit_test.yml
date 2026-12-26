@@ -67,6 +67,15 @@ unit_tests:
         - {relation_name: fact_dqa_exception, column_name: date_sk, ordinal_position: 10, data_type: "INTEGER", is_nullable: 0}
         - {relation_name: fact_dqa_exception, column_name: payload, ordinal_position: 11, data_type: "NTEXT", is_nullable: 0}
         - {relation_name: fact_dqa_exception, column_name: detected_at_utc, ordinal_position: 12, data_type: "DATETIME", is_nullable: 0}
+        - {relation_name: fact_referral, column_name: referral_id, ordinal_position: 1, data_type: "NVARCHAR(20)", is_nullable: 0}
+        - {relation_name: fact_referral, column_name: specimen_id, ordinal_position: 2, data_type: "NVARCHAR(40)", is_nullable: 0}
+        - {relation_name: fact_referral, column_name: referring_site_sk, ordinal_position: 3, data_type: "CHAR(64)", is_nullable: 1}
+        - {relation_name: fact_referral, column_name: performing_site_sk, ordinal_position: 4, data_type: "CHAR(64)", is_nullable: 0}
+        - {relation_name: fact_referral, column_name: dispatched_at_utc, ordinal_position: 5, data_type: "DATETIME2", is_nullable: 0}
+        - {relation_name: fact_referral, column_name: received_at_utc, ordinal_position: 6, data_type: "DATETIME2", is_nullable: 0}
+        - {relation_name: fact_referral, column_name: transport_minutes, ordinal_position: 7, data_type: "INTEGER", is_nullable: 1}
+        - {relation_name: fact_referral, column_name: received_date_sk, ordinal_position: 8, data_type: "INTEGER", is_nullable: 0}
+        - {relation_name: fact_referral, column_name: batch_id, ordinal_position: 9, data_type: "BIGINT", is_nullable: 0}
         - {relation_name: fact_refresh, column_name: batch_id, ordinal_position: 1, data_type: "BIGINT", is_nullable: 0}
         - {relation_name: fact_refresh, column_name: source_name, ordinal_position: 2, data_type: "NVARCHAR(200)", is_nullable: 0}
         - {relation_name: fact_refresh, column_name: content_sha256, ordinal_position: 3, data_type: "CHAR(64)", is_nullable: 0}
