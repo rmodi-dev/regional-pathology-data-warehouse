@@ -244,6 +244,29 @@ class DimSiteRole(Base):
     site_role: Mapped[str] = mapped_column(sa.Unicode(10))
 
 
+class FactInterfaceMessage(Base):
+    """One row per interface message; degenerate dimensions and a normalised outcome."""
+
+    __tablename__ = "fact_interface_message"
+    __table_args__ = {"schema": CORE_SCHEMA}
+
+    message_id: Mapped[str] = mapped_column(sa.Unicode(20), primary_key=True)
+    channel_code: Mapped[str] = mapped_column(sa.Unicode(20))
+    instrument_code: Mapped[str] = mapped_column(sa.Unicode(20))
+    site_code: Mapped[str] = mapped_column(sa.Unicode(20))
+    site_sk: Mapped[str | None] = mapped_column(SK, sa.ForeignKey("core.dim_site.site_sk"))
+    protocol: Mapped[str] = mapped_column(sa.Unicode(10))
+    direction: Mapped[str] = mapped_column(sa.Unicode(20))
+    message_type: Mapped[str] = mapped_column(sa.Unicode(20))
+    ack_code: Mapped[str | None] = mapped_column(sa.Unicode(10))
+    ack_outcome: Mapped[str] = mapped_column(sa.Unicode(10))
+    sent_at_utc: Mapped[datetime] = mapped_column(DATETIME2)
+    ack_at_utc: Mapped[datetime | None] = mapped_column(DATETIME2)
+    ack_seconds: Mapped[int | None] = mapped_column(sa.Integer)
+    sent_date_sk: Mapped[int] = mapped_column(sa.Integer, sa.ForeignKey("core.dim_date.date_sk"))
+    batch_id: Mapped[int] = mapped_column(sa.BigInteger)
+
+
 class DimSlaTarget(Base):
     """Declared synthetic turnaround target per panel and interval; generated."""
 

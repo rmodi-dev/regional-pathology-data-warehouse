@@ -24,6 +24,7 @@ from rpdw.models import (
     DimTestPanel,
     FactAuditEvent,
     FactDqaException,
+    FactInterfaceMessage,
     FactReferral,
     FactRefresh,
     FactResult,
@@ -45,6 +46,7 @@ EXPECTED_RELATIONS = {
     "dim_sla_target",
     "fact_referral",
     "dim_site_role",
+    "fact_interface_message",
 }
 SCD2_COLUMNS = {"valid_from", "valid_to", "is_current"}
 
@@ -166,6 +168,18 @@ def test_site_role_is_keyed_on_site_code() -> None:
     table = _table(DimSiteRole)
     assert isinstance(table.columns["site_role"].type, sa.Unicode)
     assert table.columns["site_role"].nullable is False
+
+
+def test_interface_message_keeps_the_native_token_and_the_derived_outcome() -> None:
+    assert _primary_key(FactInterfaceMessage) == {"message_id"}
+    table = _table(FactInterfaceMessage)
+    assert table.columns["ack_outcome"].nullable is False
+    # The native token and the derived timing are absent exactly when unanswered.
+    assert table.columns["ack_code"].nullable is True
+    assert table.columns["ack_at_utc"].nullable is True
+    assert table.columns["ack_seconds"].nullable is True
+    # A message sent before the first site version keeps its row with a NULL key.
+    assert table.columns["site_sk"].nullable is True
 
 
 def test_fact_intervals_are_nullable_integer_minutes() -> None:
