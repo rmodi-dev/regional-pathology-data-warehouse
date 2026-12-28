@@ -16,6 +16,7 @@ from typing import cast
 from rpdw import audit
 from rpdw._gx_adapter import failing_rows
 from rpdw.db import WAREHOUSE_DATABASE, connection
+from rpdw.domain import PANEL_SPECIMEN_TYPES
 
 DAMA_DIMENSIONS = frozenset({"completeness", "validity", "accuracy", "uniqueness", "consistency"})
 SEVERITY = "critical"
@@ -29,6 +30,19 @@ class Rule:
     dama_dimension: str
     relation: str
     predicate: str
+
+
+def _invalid_specimen_for_panel() -> str:
+    """Generate the predicate from the declared matrix, so SQL cannot drift from it.
+
+    Over-length codes are a separate class and are excluded here, so each failing row
+    is counted once against the class that explains it.
+    """
+    clauses: list[str] = []
+    for panel, allowed in sorted(PANEL_SPECIMEN_TYPES.items()):
+        permitted = ", ".join(f"'{code}'" for code in allowed)
+        clauses.append(f"(panel_code = '{panel}' AND specimen_type_code NOT IN ({permitted}))")
+    return f"specimen_type_code_length <= 20 AND ({' OR '.join(clauses)})"
 
 
 RULES: tuple[Rule, ...] = (
@@ -82,6 +96,12 @@ RULES: tuple[Rule, ...] = (
         "validity",
         "specimen",
         "specimen_type_code_length > 20",
+    ),
+    Rule(
+        "invalid_specimen_for_panel",
+        "validity",
+        "specimen",
+        _invalid_specimen_for_panel(),
     ),
 )
 

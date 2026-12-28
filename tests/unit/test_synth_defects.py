@@ -10,6 +10,7 @@ from typing import cast
 import pytest
 
 import rpdw.synth as synth
+from rpdw.domain import valid_specimen_types
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMITTED_MANIFEST = ROOT / "docs" / "evidence" / "stage-05-expected-defects.json"
@@ -67,6 +68,12 @@ def test_injected_defect_counts_match_manifest(tmp_path: Path) -> None:
         "duplicate_result": len(results) - len(grains),
         "unknown_site": sum(1 for s in specimens if s["site_code"] == synth.UNKNOWN_SITE_CODE),
         "over_length_code": sum(1 for s in specimens if len(s["specimen_type_code"]) > 20),
+        "invalid_specimen_for_panel": sum(
+            1
+            for s in specimens
+            if len(s["specimen_type_code"]) <= 20
+            and s["specimen_type_code"] not in valid_specimen_types(s["panel_code"])
+        ),
     }
     assert observed == expected
 

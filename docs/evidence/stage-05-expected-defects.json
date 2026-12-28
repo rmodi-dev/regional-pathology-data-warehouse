@@ -232,7 +232,32 @@
           "specimen_id": "S0001916"
         }
       ]
+    },
+    {
+      "class": "invalid_specimen_for_panel",
+      "dama_dimension": "validity",
+      "count": 6,
+      "targets": [
+        {
+          "specimen_id": "S0000153"
+        },
+        {
+          "specimen_id": "S0000184"
+        },
+        {
+          "specimen_id": "S0000363"
+        },
+        {
+          "specimen_id": "S0000914"
+        },
+        {
+          "specimen_id": "S0001097"
+        },
+        {
+          "specimen_id": "S0001199"
+        }
+      ]
     }
   ],
-  "total_defects": 50
+  "total_defects": 56
 }

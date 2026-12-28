@@ -35,4 +35,4 @@ The DQA page maps data-quality controls to ISO 15189 **process themes** — pre-
 
 | ID | Deviation | Cause | Status |
 | --- | --- | --- | --- |
-| DOM-1 | Specimen type is assigned independently of panel, producing invalid pairs (FBC on serum/plasma/urine; EUC/BMP on whole blood or urine) | `synth.py` draws `rng.choice(type_codes)` over the whole vocabulary | **Open.** Fix: a panel-to-specimen constraint in the generator, a contract test pinning this matrix, and an `invalid_specimen_for_panel` DQA rule. Regenerates the defect manifest, the determinism hashes and the percentile baseline |
+| DOM-1 | Specimen type was assigned independently of panel, producing invalid pairs (FBC on serum/plasma/urine; EUC/BMP on whole blood or urine) | `synth.py` drew `rng.choice(type_codes)` over the whole vocabulary | **Fixed.** The draw is now `rng.choice(valid_specimen_types(panel))`, a contract test proves clean generation respects the matrix, and `invalid_specimen_for_panel` quarantines six injected violations. The manifest, the determinism hashes and the percentile baseline are regenerated as v2 addenda; the baseline capture follows in R4 |

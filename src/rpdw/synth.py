@@ -17,6 +17,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 
+from rpdw.domain import valid_specimen_types
+
 WINDOW_START = datetime(2026, 1, 1)
 WINDOW_END = datetime(2026, 7, 1)
 VERSION_MIDPOINT = datetime(2026, 4, 1)
@@ -37,6 +39,7 @@ DEFECT_COUNTS: dict[str, int] = {
     "duplicate_result": 9,
     "unknown_site": 6,
     "over_length_code": 5,
+    "invalid_specimen_for_panel": 6,
 }
 DEFECT_DIMENSIONS: dict[str, str] = {
     "missing_test_code": "completeness",
@@ -45,6 +48,7 @@ DEFECT_DIMENSIONS: dict[str, str] = {
     "duplicate_result": "uniqueness",
     "unknown_site": "consistency",
     "over_length_code": "validity",
+    "invalid_specimen_for_panel": "validity",
 }
 TOTAL_DEFECTS = sum(DEFECT_COUNTS.values())
 MIN_DEFECT_SPECIMENS = 100
@@ -307,7 +311,6 @@ def _event_rows(
     rng = random.Random(seed)
     site_codes = sorted({s.site_code for s in SITE_VERSIONS})
     panel_codes = sorted({p.panel_code for p in PANEL_VERSIONS})
-    type_codes = sorted({t.specimen_type_code for t in SPECIMEN_TYPES})
     window_seconds = int((WINDOW_END - WINDOW_START).total_seconds())
     specimen_rows: list[dict[str, str | None]] = []
     result_rows: list[dict[str, str | None]] = []
@@ -315,7 +318,9 @@ def _event_rows(
         specimen_id = f"S{index:07d}"
         site = rng.choice(site_codes)
         panel = rng.choice(panel_codes)
-        specimen_type = rng.choice(type_codes)
+        # DOM-1: the specimen type is drawn from the panel's permitted set, never the
+        # whole vocabulary. An FBC on serum or an EUC on whole blood is not possible.
+        specimen_type = rng.choice(valid_specimen_types(panel))
         received = WINDOW_START + timedelta(seconds=rng.randrange(window_seconds))
         specimen_rows.append(
             {
@@ -468,6 +473,7 @@ def _inject_defects(
     if len(specimen_rows) < MIN_DEFECT_SPECIMENS:
         raise ValueError(f"defect injection needs at least {MIN_DEFECT_SPECIMENS} specimens")
     rng = random.Random(f"defects:{seed}")
+    vocabulary = sorted({t.specimen_type_code for t in SPECIMEN_TYPES})
     first_result: dict[str, int] = {}
     for index, row in enumerate(result_rows):
         specimen_id = row["specimen_id"]
@@ -490,6 +496,14 @@ def _inject_defects(
                 continue
             if name == "over_length_code":
                 specimen["specimen_type_code"] = OVER_LENGTH_TYPE_CODE
+                targets.append({"specimen_id": specimen_id})
+                continue
+            if name == "invalid_specimen_for_panel":
+                panel = specimen["panel_code"]
+                assert panel is not None
+                permitted = set(valid_specimen_types(panel))
+                forbidden = [code for code in vocabulary if code not in permitted]
+                specimen["specimen_type_code"] = rng.choice(forbidden)
                 targets.append({"specimen_id": specimen_id})
                 continue
             row = result_rows[first_result[specimen_id]]

@@ -18,6 +18,7 @@ Failing rows are **quarantined, never dropped**. Each failing source row is writ
 | duplicate_result | uniqueness | critical | result | key_ordinal > 1 |
 | unknown_site | consistency | critical | specimen | site_code NOT IN (SELECT site_code FROM raw.site) |
 | over_length_code | validity | critical | specimen | specimen_type_code_length > 20 |
+| invalid_specimen_for_panel | validity | critical | specimen | specimen_type_code_length <= 20 AND ((panel_code = 'BMP' AND specimen_type_code NOT IN ('PLA', 'SER')) OR (panel_code = 'EUC' AND specimen_type_code NOT IN ('PLA', 'SER')) OR (panel_code = 'FBC' AND specimen_type_code NOT IN ('WB'))) |
 
 ## Evaluation surfaces
 
