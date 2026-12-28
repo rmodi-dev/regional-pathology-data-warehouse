@@ -149,6 +149,10 @@ MESSAGE_OUTCOME_THRESHOLDS: tuple[tuple[str, float], ...] = (
     ("ERROR", 0.975),
     ("REJECT", 0.990),
 )
+# A reconnect is a channel event, not a message that expects a reply. One per channel
+# at a fixed offset from the window open, so it needs no RNG and perturbs nothing.
+RECONNECT_TYPE = "RECONNECT"
+RECONNECT_OFFSET_MINUTES = 5
 SPECIMEN_TYPES: tuple[SpecimenType, ...] = (
     SpecimenType("SER", "Serum"),
     SpecimenType("PLA", "Plasma"),
@@ -218,6 +222,8 @@ OUTPUT_COLUMNS: dict[str, tuple[str, ...]] = {
         "message_id",
         "channel_code",
         "message_type",
+        "specimen_id",
+        "test_code",
         "sent_at_utc",
         "ack_code",
         "ack_at_utc",
@@ -394,12 +400,13 @@ def _message_rows(
     specimen_rows: list[dict[str, str | None]],
     result_rows: list[dict[str, str | None]],
 ) -> list[dict[str, str | None]]:
-    """Orders and result uploads on the channels that would carry them.
+    """Orders, result uploads and channel reconnects.
 
-    A separate RNG keyed by the seed leaves the observation streams untouched. Two
-    deliberate skips: a specimen whose site has no instrument, and a result line whose
-    resulted timestamp does not parse. A result with no upload message is a signal in
-    its own right, not a gap to paper over (D102).
+    A separate RNG keyed by the seed leaves the observation streams untouched. Each
+    message names the observation it carried, so a result is joinable to its upload.
+    Two deliberate skips: a specimen whose site has no instrument, and a result line
+    whose resulted timestamp does not parse. A reconnect names no observation and
+    expects no acknowledgement (D102, D108).
     """
     rng = random.Random(f"interface:{seed}")
     kinds = {kind.kind_code: kind for kind in INSTRUMENT_KINDS}
@@ -407,7 +414,14 @@ def _message_rows(
     specimens = {row["specimen_id"]: row for row in specimen_rows}
     rows: list[dict[str, str | None]] = []
 
-    def emit(site: str, panel: str, direction: str, sent: datetime) -> None:
+    def emit(
+        site: str,
+        panel: str,
+        direction: str,
+        sent: datetime,
+        specimen_id: str,
+        test_code: str,
+    ) -> None:
         kind = kinds[PANEL_INSTRUMENT_KIND[panel]]
         suffix = "OUT" if direction == "INSTRUMENT_TO_LIS" else "IN"
         draw = rng.random()
@@ -423,6 +437,8 @@ def _message_rows(
                 "message_id": f"M{len(rows) + 1:08d}",
                 "channel_code": f"{site}-{kind.kind_code}-{suffix}",
                 "message_type": MESSAGE_TYPES[kind.protocol][direction],
+                "specimen_id": specimen_id,
+                "test_code": test_code,
                 "sent_at_utc": _fmt(sent),
                 "ack_code": token,
                 "ack_at_utc": _fmt(acked) if acked else "",
@@ -433,11 +449,13 @@ def _message_rows(
         site = specimen["site_code"]
         panel = specimen["panel_code"]
         received_raw = specimen["received_at_utc"]
+        specimen_id = specimen["specimen_id"]
         if site is None or site not in sites or panel is None or received_raw is None:
             continue
+        assert specimen_id is not None
         received = datetime.strptime(received_raw, "%Y-%m-%dT%H:%M:%S")
         sent = received - timedelta(minutes=rng.randrange(10, 121))
-        emit(site, panel, "LIS_TO_INSTRUMENT", sent)
+        emit(site, panel, "LIS_TO_INSTRUMENT", sent, specimen_id, "")
 
     for result in result_rows:
         specimen = specimens.get(result["specimen_id"])
@@ -453,7 +471,28 @@ def _message_rows(
         except ValueError:
             continue
         sent = resulted + timedelta(minutes=rng.randrange(0, 5))
-        emit(site, panel, "INSTRUMENT_TO_LIS", sent)
+        specimen_id = specimen["specimen_id"]
+        test_code = result["test_code"]
+        assert specimen_id is not None and test_code is not None
+        emit(site, panel, "INSTRUMENT_TO_LIS", sent, specimen_id, test_code)
+
+    reconnect_at = WINDOW_START + timedelta(minutes=RECONNECT_OFFSET_MINUTES)
+    for site in sorted(sites):
+        for kind in INSTRUMENT_KINDS:
+            for direction in CHANNEL_DIRECTIONS:
+                suffix = "OUT" if direction == "INSTRUMENT_TO_LIS" else "IN"
+                rows.append(
+                    {
+                        "message_id": f"M{len(rows) + 1:08d}",
+                        "channel_code": f"{site}-{kind.kind_code}-{suffix}",
+                        "message_type": RECONNECT_TYPE,
+                        "specimen_id": "",
+                        "test_code": "",
+                        "sent_at_utc": _fmt(reconnect_at),
+                        "ack_code": "",
+                        "ack_at_utc": "",
+                    }
+                )
     return rows
 
 

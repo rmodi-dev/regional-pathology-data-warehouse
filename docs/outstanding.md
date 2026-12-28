@@ -6,8 +6,8 @@ Every open commitment, so none can fall off silently. Updated in the same commit
 | --- | --- | --- | --- |
 | L1 | Design doc: ERD, SCD table and semantic-model diagram cover all sixteen core relations; fact_result carries intervals, targets and breaches | Closed | R1, this commit |
 | L2 | Requirements: v2 rows FR-09 to FR-12 and NFR-09; FR-05 re-scoped to 7+2; FR-01 notes the pending manifest change | Closed | R1, this commit |
-| L3 | HL7/ASTM reconnect events | Open — adopted scope | DOM-1 |
-| L4 | LIS-to-middleware-to-warehouse hop | Open — adopted scope | DOM-1 |
+| L3 | HL7/ASTM reconnect events | Closed | R3b, this commit |
+| L4 | LIS-to-middleware-to-warehouse hop | Re-scoped — the hop is the ETL itself, evidenced by fact_refresh and fact_audit_event; a synthetic channel would fabricate an interface that does not exist. Made explicit in lineage and joined in the report | R6/R7 (D108) |
 | L5 | DOM-1: generator draws from the matrix, six injected invalid pairs, invalid_specimen_for_panel rule, manifest regenerated 50 to 56 | Closed | R3a, this commit |
 | L6 | Message specimen and test reference, then the result-grain missing-upload control | Open | DOM-1 |
 | L7 | Percentile baseline v2, DAX re-comparison, fresh screenshots | Open | R4 |

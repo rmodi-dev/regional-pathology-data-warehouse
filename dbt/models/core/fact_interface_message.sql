@@ -3,6 +3,9 @@
 -- dimensions. site_sk resolves the version true when the message was sent; LEFT so a
 -- pre-window order survives with NULL rather than being dropped.
 -- NAK maps to FAILURE because ASTM does not distinguish error from reject here (D103).
+-- A reconnect expects no acknowledgement, so it is NOT_APPLICABLE rather than TIMEOUT:
+-- conflating the two would make an unanswered message indistinguishable from an event
+-- that never wanted a reply (D108).
 SELECT
     m.message_id,
     m.channel_code,
@@ -12,8 +15,11 @@ SELECT
     c.protocol,
     c.direction,
     m.message_type,
+    m.specimen_id,
+    m.test_code,
     m.ack_code,
     CASE
+        WHEN m.message_type = 'RECONNECT' THEN 'NOT_APPLICABLE'
         WHEN m.ack_code = '' THEN 'TIMEOUT'
         WHEN m.ack_code IN ('AA', 'ACK') THEN 'ACCEPT'
         WHEN m.ack_code = 'AE' THEN 'ERROR'

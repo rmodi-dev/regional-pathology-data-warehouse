@@ -84,6 +84,8 @@ unit_tests:
         - {relation_name: fact_interface_message, column_name: ack_seconds, ordinal_position: 13, data_type: "INTEGER", is_nullable: 1}
         - {relation_name: fact_interface_message, column_name: sent_date_sk, ordinal_position: 14, data_type: "INTEGER", is_nullable: 0}
         - {relation_name: fact_interface_message, column_name: batch_id, ordinal_position: 15, data_type: "BIGINT", is_nullable: 0}
+        - {relation_name: fact_interface_message, column_name: specimen_id, ordinal_position: 16, data_type: "NVARCHAR(40)", is_nullable: 1}
+        - {relation_name: fact_interface_message, column_name: test_code, ordinal_position: 17, data_type: "NVARCHAR(20)", is_nullable: 1}
         - {relation_name: fact_referral, column_name: referral_id, ordinal_position: 1, data_type: "NVARCHAR(20)", is_nullable: 0}
         - {relation_name: fact_referral, column_name: specimen_id, ordinal_position: 2, data_type: "NVARCHAR(40)", is_nullable: 0}
         - {relation_name: fact_referral, column_name: referring_site_sk, ordinal_position: 3, data_type: "CHAR(64)", is_nullable: 1}

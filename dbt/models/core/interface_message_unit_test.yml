@@ -6,8 +6,9 @@ unit_tests:
     given:
       - input: ref('stg_interface_message')
         rows:
-          - {message_id: M00000001, channel_code: SITE-A-CHEM-OUT, message_type: "ORU^R01", sent_at_utc: "2026-02-01T08:00:00", ack_code: AA, ack_at_utc: "2026-02-01T08:00:12", batch_id: 12}
-          - {message_id: M00000002, channel_code: SITE-A-HAEM-OUT, message_type: RESULT, sent_at_utc: "2025-12-31T23:30:00", ack_code: "", ack_at_utc: null, batch_id: 12}
+          - {message_id: M00000001, channel_code: SITE-A-CHEM-OUT, message_type: "ORU^R01", specimen_id: S-001, test_code: HB, sent_at_utc: "2026-02-01T08:00:00", ack_code: AA, ack_at_utc: "2026-02-01T08:00:12", batch_id: 12}
+          - {message_id: M00000002, channel_code: SITE-A-HAEM-OUT, message_type: RESULT, specimen_id: S-002, test_code: WBC, sent_at_utc: "2025-12-31T23:30:00", ack_code: "", ack_at_utc: null, batch_id: 12}
+          - {message_id: M00000003, channel_code: SITE-A-CHEM-OUT, message_type: RECONNECT, specimen_id: "", test_code: "", sent_at_utc: "2026-02-01T00:05:00", ack_code: "", ack_at_utc: null, batch_id: 12}
       - input: ref('stg_interface_channel')
         rows:
           - {channel_code: SITE-A-CHEM-OUT, instrument_code: SITE-A-CHEM, protocol: HL7v2, direction: INSTRUMENT_TO_LIS}
@@ -21,5 +22,6 @@ unit_tests:
           - {site_sk: site-a1, site_code: SITE-A, valid_from: "2026-01-01T00:00:00", valid_to: null}
     expect:
       rows:
-        - {message_id: M00000001, site_sk: site-a1, ack_outcome: ACCEPT, ack_seconds: 12, sent_date_sk: 20260201}
-        - {message_id: M00000002, site_sk: null, ack_outcome: TIMEOUT, ack_seconds: null, sent_date_sk: 20251231}
+        - {message_id: M00000001, specimen_id: S-001, test_code: HB, site_sk: site-a1, ack_outcome: ACCEPT, ack_seconds: 12, sent_date_sk: 20260201}
+        - {message_id: M00000002, specimen_id: S-002, test_code: WBC, site_sk: null, ack_outcome: TIMEOUT, ack_seconds: null, sent_date_sk: 20251231}
+        - {message_id: M00000003, specimen_id: "", test_code: "", site_sk: site-a1, ack_outcome: NOT_APPLICABLE, ack_seconds: null, sent_date_sk: 20260201}

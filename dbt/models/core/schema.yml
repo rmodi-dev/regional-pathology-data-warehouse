@@ -365,6 +365,10 @@ models:
         data_tests: [not_null]
       - name: message_type
         data_tests: [not_null]
+      - name: specimen_id
+        description: "The specimen the message carried; empty for a reconnect."
+      - name: test_code
+        description: "The analyte an upload carried; empty for an order or a reconnect."
       - name: ack_code
         description: "The protocol's own token, empty when unanswered; never rewritten."
       - name: ack_outcome

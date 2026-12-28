@@ -265,6 +265,8 @@ class FactInterfaceMessage(Base):
     ack_seconds: Mapped[int | None] = mapped_column(sa.Integer)
     sent_date_sk: Mapped[int] = mapped_column(sa.Integer, sa.ForeignKey("core.dim_date.date_sk"))
     batch_id: Mapped[int] = mapped_column(sa.BigInteger)
+    specimen_id: Mapped[str | None] = mapped_column(sa.Unicode(40))
+    test_code: Mapped[str | None] = mapped_column(sa.Unicode(20))
 
 
 class DimSlaTarget(Base):
